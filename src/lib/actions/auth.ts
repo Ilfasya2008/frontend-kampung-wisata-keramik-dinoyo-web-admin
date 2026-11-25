@@ -3,8 +3,9 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api/config";
-import { safeRedirectPath, SESSION_COOKIE } from "@/lib/session";
-import type { AdminUser, RegisterPayload } from "@/types";
+import { SESSION_COOKIE } from "@/lib/session";
+import { authorizedPathFor } from "@/constants/navigation";
+import type { FieldErrorDetail, LoginPayload, LoginResponse, RegisterPayload } from "@/types";
 
 export type LoginResult = { ok: true; sapaan: string; redirectTo: string } | { ok: false; message: string };
 
@@ -17,16 +18,18 @@ export type RegisterResult =
  * datang dari server Next.js sehingga batas percobaan login/daftar berlaku untuk semua orang sekaligus.
  */
 async function jsonHeaders() {
-  const forwardedFor = (await headers()).get("x-forwarded-for");
-  return { "Content-Type": "application/json", ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}) };
+  const incoming = await headers();
+  const forwardedFor = incoming.get("x-forwarded-for");
+  // User-Agent browser asli → label perangkat di menu Profil & Keamanan (bukan "node" milik server Next.js).
+  const userAgent = incoming.get("user-agent");
+  return {
+    "Content-Type": "application/json",
+    ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+    ...(userAgent ? { "User-Agent": userAgent.slice(0, 255) } : {}),
+  };
 }
 
-interface LoginInput {
-  identifier: string;
-  password: string;
-  remember: boolean;
-  next?: string;
-}
+type LoginInput = LoginPayload & { next?: string };
 
 function revokeOnServer(token: string) {
   return fetch(`${API_BASE_URL}/auth/logout`, {
@@ -59,7 +62,7 @@ export async function login({ identifier, password, remember, next }: LoginInput
     return { ok: false, message: body?.message ?? `Login gagal (${response.status})` };
   }
 
-  const { token, expiresAt, user } = body.data as { token: string; expiresAt: string; user: AdminUser };
+  const { token, expiresAt, user } = body.data as LoginResponse;
   const store = await cookies();
 
   // Rotasi sesi: sesi lama di browser ini (jika ada) dicabut, diganti ID baru.
@@ -75,7 +78,7 @@ export async function login({ identifier, password, remember, next }: LoginInput
     expires: remember ? new Date(expiresAt) : undefined,
   });
 
-  return { ok: true, sapaan: user.sapaan, redirectTo: safeRedirectPath(next) };
+  return { ok: true, sapaan: user.sapaan, redirectTo: authorizedPathFor(next, user.izin) };
 }
 
 /**
@@ -83,6 +86,16 @@ export async function login({ identifier, password, remember, next }: LoginInput
  * dan baru bisa login setelah diaktifkan admin paguyuban.
  * Error per field dari API (422 validasi, 409 data sudah terdaftar) dipetakan ke kolomnya.
  */
+
+export async function uploadRegistrationKtp(file: File): Promise<{ ok: true; token: string } | { ok: false; message: string }> {
+  if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return { ok: false, message: "Foto KTP harus JPG, PNG, atau WebP." };
+  if (file.size > 2 * 1024 * 1024) return { ok: false, message: "Foto KTP maksimal 2 MB." };
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/register/ktp`, { method: "POST", headers: { "Content-Type": file.type }, body: file, cache: "no-store" });
+    const body = await response.json().catch(() => ({}));
+    return response.ok ? { ok: true, token: body.data.token } : { ok: false, message: body.message ?? "Unggah foto KTP gagal." };
+  } catch { return { ok: false, message: "Server API tidak dapat dihubungi." }; }
+}
 export async function register(payload: RegisterPayload): Promise<RegisterResult> {
   let response: Response;
   try {
@@ -98,7 +111,7 @@ export async function register(payload: RegisterPayload): Promise<RegisterResult
 
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const details: { field?: string; message?: string }[] = Array.isArray(body?.error?.details) ? body.error.details : [];
+    const details: Partial<FieldErrorDetail>[] = Array.isArray(body?.error?.details) ? body.error.details : [];
     const fieldErrors: Partial<Record<keyof RegisterPayload, string>> = {};
     for (const { field, message } of details) {
       if (field && message && field in payload) fieldErrors[field as keyof RegisterPayload] = `${message}.`;
@@ -116,3 +129,5 @@ export async function logout() {
   store.delete(SESSION_COOKIE);
   redirect("/login?keluar=1");
 }
+
+

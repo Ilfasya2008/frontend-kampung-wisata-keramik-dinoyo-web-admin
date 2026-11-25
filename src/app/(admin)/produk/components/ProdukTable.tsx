@@ -5,12 +5,15 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { cn, formatRupiah } from "@/lib/utils";
 import type { Produk } from "@/types";
-import { ProdukActions, STATUS_PRODUK_TONE, produkBadgeTone } from "./produkMeta";
+import { ProdukActions } from "./produkMeta";
+import { STATUS_PRODUK_TONE, produkBadgeTone } from "./produkTone";
 
 interface ProdukTableProps {
   rows: Produk[];
-  onShare: (produk: Produk) => void;
+  onEdit?: (produk: Produk) => void;
   onDelete: (produk: Produk) => void;
+  onVisibility: (produk: Produk) => void;
+  visibilityBusy: number | null;
 }
 
 const TH = "px-3 py-4 text-left text-overline text-on-surface-variant";
@@ -31,14 +34,14 @@ function ProdukIdentity({ produk }: { produk: Produk }) {
           )}
         </p>
         <p className="text-xs text-on-surface-variant">
-          SKU: {produk.sku} • {produk.teknik}
+          {produk.teknik}
         </p>
       </div>
     </div>
   );
 }
 
-export function ProdukTable({ rows, onShare, onDelete }: ProdukTableProps) {
+export function ProdukTable({ rows, onEdit, onDelete, onVisibility, visibilityBusy }: ProdukTableProps) {
   return (
     <>
       <div className="scrollbar-thin relative hidden overflow-x-auto md:block">
@@ -76,16 +79,16 @@ export function ProdukTable({ rows, onShare, onDelete }: ProdukTableProps) {
                 </td>
                 <td className="px-3 py-5 whitespace-nowrap">
                   <p className="text-base font-semibold text-on-surface">{formatRupiah(produk.harga)}</p>
-                  <p className="text-[11px] font-semibold text-secondary">{produk.catatanHarga}</p>
+                  
                 </td>
                 <td className="px-3 py-5">
                   <Badge tone={STATUS_PRODUK_TONE[produk.status]} dot className="whitespace-nowrap">
                     {produk.stokLabel}
                   </Badge>
-                  <p className="mt-1.5 text-[11px] font-semibold text-on-surface-variant">{produk.lokasiStok}</p>
+                  
                 </td>
                 <td className="py-5 pr-5 pl-3">
-                  <ProdukActions produk={produk} onShare={onShare} onDelete={onDelete} />
+                  <div className="flex flex-col gap-2"><label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={produk.aktifPublik} disabled={visibilityBusy === produk.id} onChange={() => onVisibility(produk)} /> Tampil publik</label><ProdukActions produk={produk} onEdit={onEdit} onDelete={onDelete} /></div>
                 </td>
               </tr>
             ))}
@@ -108,7 +111,7 @@ export function ProdukTable({ rows, onShare, onDelete }: ProdukTableProps) {
                 <p className="text-base font-semibold text-on-surface">{formatRupiah(produk.harga)}</p>
                 <p className="text-[11px] text-on-surface-variant">{produk.toko.nama}</p>
               </div>
-              <ProdukActions produk={produk} onShare={onShare} onDelete={onDelete} />
+              <div className="flex items-center gap-2"><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={produk.aktifPublik} disabled={visibilityBusy === produk.id} onChange={() => onVisibility(produk)} /> Publik</label><ProdukActions produk={produk} onEdit={onEdit} onDelete={onDelete} /></div>
             </div>
           </li>
         ))}

@@ -4,6 +4,7 @@ import { ExternalLink, LogOut, UserRound, X } from "lucide-react";
 import { useEffect } from "react";
 import { PORTAL_PUBLIK_URL } from "@/constants/navigation";
 import { useAdminShell } from "@/context/AdminShellContext";
+import { useCurrentUser } from "@/lib/user-auth";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./BrandMark";
 import { SidebarNav } from "./SidebarNav";
@@ -13,7 +14,8 @@ import { SidebarNav } from "./SidebarNav";
  * yang dibuka lewat tombol menu di header.
  */
 export function Sidebar() {
-  const { user, isSidebarOpen, closeSidebar, openLogout } = useAdminShell();
+  const user = useCurrentUser();
+  const { isSidebarOpen, closeSidebar, openLogout } = useAdminShell();
 
   // Tutup drawer otomatis jika layar diperbesar (rotasi tablet ke landscape).
   useEffect(() => {
@@ -38,7 +40,7 @@ export function Sidebar() {
       <aside
         id="admin-sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface-low transition-transform duration-300",
+          "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface-low transition-transform duration-300 print:hidden",
           "lg:translate-x-0",
           isSidebarOpen ? "translate-x-0 shadow-float" : "-translate-x-full",
         )}

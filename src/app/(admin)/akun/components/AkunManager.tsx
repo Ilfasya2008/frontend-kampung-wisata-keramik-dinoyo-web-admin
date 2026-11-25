@@ -68,7 +68,8 @@ export function AkunManager({ initialAkun, total }: { initialAkun: Akun[]; total
       setAkunList((current) => current.map((item) => (item.id === data.id ? data : item)));
       showToast(message ?? "Status akun diperbarui");
       setEditing(null);
-      await invalidateCache([CACHE_TAGS.akun]);
+      // Mengaktifkan akun bisa membuat/menautkan toko, jadi data toko & dashboard ikut disegarkan.
+      await invalidateCache([CACHE_TAGS.akun, CACHE_TAGS.toko, CACHE_TAGS.dashboard]);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Gagal memperbarui akun", "error");
     } finally {

@@ -1,7 +1,8 @@
 /**
- * Aturan validasi form autentikasi (login & daftar). Pola regex disamakan dengan
- * `backend/src/validators/index.ts` — validasi di browser memberi umpan balik cepat,
- * sedangkan server tetap memeriksa ulang setiap request.
+ * Aturan validasi form autentikasi (login & daftar), dipakai ulang oleh LoginForm dan RegisterForm.
+ * Pola & syarat disamakan dengan `backend/src/lib/validate.ts` dan `validatePassword.ts` —
+ * validasi di browser memberi umpan balik cepat, sedangkan server tetap memeriksa ulang setiap
+ * request (request bisa dikirim tanpa melalui form ini).
  */
 export const EMAIL_PATTERN = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]+(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 const USERNAME_PATTERN = /^[A-Za-z][A-Za-z0-9_]{3,19}$/;
@@ -78,12 +79,47 @@ export const validateWhatsapp: Rule = (raw) => {
   return undefined;
 };
 
-export const validatePassword: Rule = (value) => {
+export const PASSWORD_MAX = 100;
+
+/** Syarat kata sandi baru — urutan & isi sama dengan backend/src/lib/validatePassword.ts. */
+export const PASSWORD_RULES = [
+  { label: `Minimal ${PASSWORD_MIN} karakter`, test: (value: string) => value.length >= PASSWORD_MIN },
+  { label: "Huruf kecil (a–z)", test: (value: string) => /[a-z]/.test(value) },
+  { label: "Huruf besar (A–Z)", test: (value: string) => /[A-Z]/.test(value) },
+  { label: "Angka (0–9)", test: (value: string) => /\d/.test(value) },
+] as const;
+
+/** Bagian identitas yang tidak boleh muncul di kata sandi (mis. "siti" pada "Siti2024"). */
+function personalParts({ username = "", email = "" }: { username?: string; email?: string }) {
+  return [username, email.split("@")[0]].map((part) => part.trim().toLowerCase()).filter((part) => part.length >= 4);
+}
+
+export function validatePassword(value: string, context: { username?: string; email?: string } = {}): string | undefined {
   if (!value) return "Kata sandi wajib diisi.";
   if (/\s/.test(value)) return "Kata sandi tidak boleh mengandung spasi.";
   if (value.length < PASSWORD_MIN) return `Kata sandi minimal ${PASSWORD_MIN} karakter.`;
-  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return "Kata sandi harus mengandung huruf dan angka.";
-  if (value.length > 100) return "Kata sandi maksimal 100 karakter.";
+  if (value.length > PASSWORD_MAX) return `Kata sandi maksimal ${PASSWORD_MAX} karakter.`;
+  if (!/[a-z]/.test(value)) return "Kata sandi harus mengandung huruf kecil.";
+  if (!/[A-Z]/.test(value)) return "Kata sandi harus mengandung huruf besar.";
+  if (!/\d/.test(value)) return "Kata sandi harus mengandung angka.";
+  const lower = value.toLowerCase();
+  if (personalParts(context).some((part) => lower.includes(part))) return "Kata sandi tidak boleh memuat username atau nama email Anda.";
+  return undefined;
+}
+
+export function validateConfirmPassword(value: string, password: string): string | undefined {
+  if (!value) return "Ulangi kata sandi Anda.";
+  if (value !== password) return "Konfirmasi kata sandi tidak sama.";
+  return undefined;
+}
+
+/**
+ * Login hanya memeriksa kata sandi tidak kosong. Aturan kekuatan sengaja tidak dipakai di sini:
+ * kata sandi lama yang dibuat sebelum aturan diperketat harus tetap bisa dipakai masuk.
+ */
+export const validateLoginPassword: Rule = (value) => {
+  if (!value) return "Kata sandi wajib diisi.";
+  if (value.length > 200) return "Kata sandi terlalu panjang.";
   return undefined;
 };
 
@@ -114,13 +150,13 @@ export function digitsOnly(value: string, maxLength?: number) {
   return { value: maxLength ? digits.slice(0, maxLength) : digits, rejected: digits.length !== value.length };
 }
 
-/** Skor 0–4 untuk indikator kekuatan kata sandi. */
+/**
+ * Skor 0–4 untuk indikator kekuatan kata sandi: 1–3 = syarat wajib belum lengkap,
+ * 3 = semua syarat wajib terpenuhi, 4 = ditambah simbol atau panjang ≥ 12.
+ */
 export function passwordStrength(value: string): 0 | 1 | 2 | 3 | 4 {
   if (!value) return 0;
-  let score = 0;
-  if (value.length >= PASSWORD_MIN) score++;
-  if (/[A-Za-z]/.test(value) && /\d/.test(value)) score++;
-  if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
-  if (/[^A-Za-z0-9]/.test(value) || value.length >= 12) score++;
-  return Math.max(1, score) as 1 | 2 | 3 | 4;
+  const met = PASSWORD_RULES.filter((rule) => rule.test(value)).length;
+  if (met < PASSWORD_RULES.length) return Math.max(1, met - 1) as 1 | 2;
+  return /[^A-Za-z0-9]/.test(value) || value.length >= 12 ? 4 : 3;
 }

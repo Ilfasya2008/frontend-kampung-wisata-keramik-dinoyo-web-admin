@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { TextField } from "@/components/ui/FormField";
 import { useToast } from "@/context/ToastContext";
-import { login } from "@/lib/actions/auth";
 import { PORTAL_PUBLIK_URL } from "@/constants/navigation";
-import { validateLoginIdentifier } from "@/lib/validation";
+import { useUserAuth } from "@/lib/user-auth";
+import { validateLoginIdentifier, validateLoginPassword } from "@/lib/validation/auth";
 
 interface LoginFormProps {
   nextPath: string;
@@ -25,12 +25,6 @@ interface FormErrors {
   form?: string;
 }
 
-const validateLoginPassword = (password: string) => {
-  if (!password) return "Kata sandi wajib diisi.";
-  if (password.length < 6) return "Kata sandi minimal 6 karakter.";
-  return undefined;
-};
-
 function validate(identifier: string, password: string): FormErrors {
   const errors: FormErrors = {};
   const identifierError = validateLoginIdentifier(identifier);
@@ -43,6 +37,7 @@ function validate(identifier: string, password: string): FormErrors {
 export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegistered }: LoginFormProps) {
   const router = useRouter();
   const { showToast } = useToast();
+  const { login } = useUserAuth();
 
   // State form dikendalikan useState (controlled inputs).
   const [identifier, setIdentifier] = useState("");
@@ -100,9 +95,9 @@ export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegiste
   };
 
   return (
-    <div className="w-full max-w-md rounded-3xl bg-surface-lowest p-6 shadow-float sm:p-10">
-      <h2 className="font-serif text-base leading-6 font-bold text-on-surface">Masuk ke Panel Pengelolaan</h2>
-      <p className="mt-2 text-base leading-6 text-on-surface-variant">Khusus admin paguyuban dan pengrajin terdaftar.</p>
+    <div className="w-full max-w-xl rounded-3xl bg-surface-lowest p-6 shadow-float sm:p-10 xl:p-12">
+      <h2 className="font-serif text-2xl leading-8 font-bold text-on-surface lg:text-3xl lg:leading-10">Masuk ke Panel Pengelolaan</h2>
+      <p className="mt-2 text-base leading-6 text-on-surface-variant lg:text-lg lg:leading-7">Khusus admin paguyuban dan pengrajin terdaftar.</p>
 
       <form onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-6">
         {errors.form && (
@@ -177,10 +172,6 @@ export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegiste
           Daftar sebagai pengrajin
         </Link>
       </p>
-      <a href={PORTAL_PUBLIK_URL} className="mt-4 flex items-center justify-center gap-2 text-base text-primary hover:underline">
-        <ArrowLeft className="size-4" aria-hidden />
-        Kembali ke situs
-      </a>
       <p className="mt-6 rounded-xl bg-surface-low px-4 py-3 text-center text-xs leading-[18px] text-on-surface-variant">
         Akun demo admin: <strong className="text-on-surface">admin</strong> / <strong className="text-on-surface">dinoyo123</strong>
         <br />

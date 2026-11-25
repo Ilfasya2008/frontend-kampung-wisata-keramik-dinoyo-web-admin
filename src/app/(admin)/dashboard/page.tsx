@@ -7,8 +7,8 @@ import { KpiGrid } from "./components/KpiGrid";
 import { QuickActions } from "./components/QuickActions";
 import { RecentActivityCard } from "./components/RecentActivityCard";
 import { VerificationPanel } from "./components/VerificationPanel";
-import { WeekendClassCard } from "./components/WeekendClassCard";
 import { WhatsappTrafficCard } from "./components/WhatsappTrafficCard";
+import { FreshOnNavigate } from "@/components/layout/FreshOnNavigate";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -18,13 +18,13 @@ export const metadata: Metadata = { title: "Dashboard" };
  */
 export default async function DashboardPage() {
   await requirePermission("dashboard:read");
-  const { admin, tanggal, statistik, verifikasi, whatsapp, kelasAkhirPekan } = await getDashboard();
+  const { admin, tanggal, statistik, verifikasi, whatsapp } = await getDashboard();
 
   return (
-    <>
+    <FreshOnNavigate>
       <DashboardGreeting admin={admin} tanggal={tanggal} />
       <KpiGrid statistik={statistik} />
-      {/* Split 7/5: antrean verifikasi toko di kiri, trafik WhatsApp & kelas akhir pekan di kanan. */}
+      {/* Antrean verifikasi toko di kiri, analitik trafik kontak WhatsApp langsung di kanan */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <VerificationPanel
           className="xl:col-span-7"
@@ -34,12 +34,11 @@ export default async function DashboardPage() {
         />
         <div className="flex flex-col gap-5 xl:col-span-5">
           <WhatsappTrafficCard whatsapp={whatsapp} />
-          <WeekendClassCard {...kelasAkhirPekan} />
         </div>
       </div>
-      {/* Linimasa aktivitas terbaru — sementara memakai data statis sampai endpoint audit log tersedia. */}
+      {/* Linimasa aktivitas terbaru */}
       <RecentActivityCard aktivitas={AKTIVITAS_TERBARU} />
       <QuickActions />
-    </>
+    </FreshOnNavigate>
   );
 }

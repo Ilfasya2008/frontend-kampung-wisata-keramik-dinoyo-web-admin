@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useAdminShell } from "@/context/AdminShellContext";
+import { AuthGate } from "@/components/site/auth-gate";
 import { cn } from "@/lib/utils";
 import type { Toko } from "@/types";
 import { STATUS_TOKO, TokoBadge, spesialisasiTone } from "./tokoMeta";
@@ -42,7 +42,6 @@ function TokoIdentity({ toko }: { toko: Toko }) {
 }
 
 function RowActions({ toko, onDelete }: { toko: Toko; onDelete: (toko: Toko) => void }) {
-  const { can } = useAdminShell();
   return (
     <div className="flex items-center gap-2">
       <Link
@@ -53,7 +52,7 @@ function RowActions({ toko, onDelete }: { toko: Toko; onDelete: (toko: Toko) => 
       >
         <Pencil className="size-4" />
       </Link>
-      {can("toko:delete") && (
+      <AuthGate permission="toko:delete">
         <button
           type="button"
           onClick={() => onDelete(toko)}
@@ -63,7 +62,7 @@ function RowActions({ toko, onDelete }: { toko: Toko; onDelete: (toko: Toko) => 
         >
           <Trash2 className="size-4" />
         </button>
-      )}
+      </AuthGate>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Store } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -69,6 +70,16 @@ function StatusForm({ akun, isSaving, onSave, onClose }: Omit<AkunStatusDialogPr
           </label>
         ))}
       </fieldset>
+
+      {status === "aktif" && akun.status !== "aktif" && (
+        <p className="flex items-start gap-2 rounded-xl bg-surface-container px-4 py-3 text-xs leading-[18px] text-on-surface-variant">
+          <Store className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          <span>
+            Toko <strong className="font-semibold text-on-surface">“{akun.toko}”</strong> akan otomatis dihubungkan ke akun ini. Bila
+            belum ada di direktori, toko dibuat dengan status <strong className="font-semibold text-on-surface">Menunggu verifikasi</strong>.
+          </span>
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Button variant="tonal" size="lg" onClick={onClose} disabled={isSaving}>

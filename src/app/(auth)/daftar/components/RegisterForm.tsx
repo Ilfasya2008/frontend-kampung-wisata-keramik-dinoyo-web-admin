@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, UserPlus } from "lucide-react";
+import { ArrowLeft, Check, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
@@ -8,14 +8,16 @@ import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/FormField";
 import { PORTAL_PUBLIK_URL } from "@/constants/navigation";
 import { useToast } from "@/context/ToastContext";
-import { register } from "@/lib/actions/auth";
+import { register, uploadRegistrationKtp } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 import {
   digitsOnly,
+  PASSWORD_RULES,
   passwordStrength,
   requiredText,
   UMUR_MAX,
   UMUR_MIN,
+  validateConfirmPassword,
   validateEmail,
   validateNama,
   validateNik,
@@ -23,7 +25,7 @@ import {
   validateUmur,
   validateUsername,
   validateWhatsapp,
-} from "@/lib/validation";
+} from "@/lib/validation/auth";
 import type { PeranAkun } from "@/types";
 
 const PERAN: PeranAkun[] = ["Pemilik Toko", "Staf Pengrajin"];
@@ -40,6 +42,7 @@ interface RegisterValues {
   email: string;
   password: string;
   konfirmasi: string;
+  fotoKtp: string;
 }
 
 type FieldName = keyof RegisterValues;
@@ -57,6 +60,7 @@ const INITIAL: RegisterValues = {
   email: "",
   password: "",
   konfirmasi: "",
+  fotoKtp: "",
 };
 
 /** Urutan = urutan tampil, dipakai untuk memfokuskan kolom pertama yang salah. */
@@ -65,17 +69,15 @@ const VALIDATORS: Record<FieldName, (value: string, values: RegisterValues) => s
   umur: validateUmur,
   whatsapp: validateWhatsapp,
   nik: validateNik,
-  toko: requiredText("Nama toko", 3, 100),
+  toko: requiredText("Nama toko", 3, 60),
   lokasi: requiredText("Lokasi toko", 5, 100),
   peran: (value) => (PERAN.includes(value as PeranAkun) ? undefined : "Pilih peran Anda."),
   username: validateUsername,
   email: validateEmail,
-  password: validatePassword,
-  konfirmasi: (value, values) => {
-    if (!value) return "Ulangi kata sandi Anda.";
-    if (value !== values.password) return "Konfirmasi kata sandi tidak sama.";
-    return undefined;
-  },
+  // Kata sandi tidak boleh memuat username/email, jadi ikut menerima seluruh nilai form.
+  password: (value, values) => validatePassword(value, values),
+  konfirmasi: (value, values) => validateConfirmPassword(value, values.password),
+  fotoKtp: (value) => (value ? undefined : "Unggah foto KTP."),
 };
 
 /** Kolom yang hanya menerima angka beserta panjang maksimalnya. */
@@ -89,12 +91,14 @@ const STRENGTH = [
   { label: "Sangat kuat", bar: "bg-secondary w-full" },
 ] as const;
 
-function validateAll(values: RegisterValues, setuju: boolean): FormErrors {
+function validateAll(values: RegisterValues, setuju: boolean, ktpFile: File | null): FormErrors {
   const errors: FormErrors = {};
   for (const field of Object.keys(VALIDATORS) as FieldName[]) {
+    if (field === "fotoKtp") continue;
     const message = VALIDATORS[field](values[field], values);
     if (message) errors[field] = message;
   }
+  if (!ktpFile) errors.fotoKtp = "Unggah foto KTP.";
   if (!setuju) errors.setuju = "Centang persetujuan untuk melanjutkan.";
   return errors;
 }
@@ -123,6 +127,7 @@ export function RegisterForm() {
   const [setuju, setSetuju] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setSubmitting] = useState(false);
+  const [ktpFile, setKtpFile] = useState<File | null>(null);
 
   const setFieldError = (field: FieldName, message: string | undefined) =>
     setErrors((current) => (current[field] === message ? current : { ...current, [field]: message }));
@@ -150,6 +155,10 @@ export function RegisterForm() {
     if (field === "password" && (touched.konfirmasi || errors.konfirmasi)) {
       setFieldError("konfirmasi", VALIDATORS.konfirmasi(next.konfirmasi, next));
     }
+    // Kata sandi dinilai ulang bila username/email berubah (aturan "tidak memuat username/email").
+    if ((field === "username" || field === "email") && (touched.password || errors.password)) {
+      setFieldError("password", VALIDATORS.password(next.password, next));
+    }
   };
 
   const handleBlur = (field: FieldName) => () => {
@@ -172,7 +181,7 @@ export function RegisterForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const validationErrors = validateAll(values, setuju);
+    const validationErrors = validateAll(values, setuju, ktpFile);
     setErrors(validationErrors);
     setTouched(Object.fromEntries(Object.keys(VALIDATORS).map((field) => [field, true])));
     if (Object.keys(validationErrors).length > 0) {
@@ -183,6 +192,9 @@ export function RegisterForm() {
 
     setSubmitting(true);
     try {
+      if (!ktpFile) { setErrors({ fotoKtp: "Unggah foto KTP." }); setSubmitting(false); return; }
+      const upload = await uploadRegistrationKtp(ktpFile);
+      if (!upload.ok) { setErrors({ form: upload.message }); setSubmitting(false); return; }
       const result = await register({
         nama: values.nama.trim(),
         umur: Number(values.umur),
@@ -194,6 +206,7 @@ export function RegisterForm() {
         username: values.username.trim(),
         email: values.email.trim(),
         password: values.password,
+        ktpUploadToken: upload.token,
       });
       if (!result.ok) {
         const hasFieldErrors = Object.keys(result.fieldErrors).length > 0;
@@ -213,7 +226,7 @@ export function RegisterForm() {
 
   return (
     <div className="w-full max-w-2xl rounded-3xl bg-surface-lowest p-5 shadow-float sm:p-10">
-      <h2 className="font-serif text-base leading-6 font-bold text-on-surface">Daftar Akun Pengrajin</h2>
+      <h2 className="font-serif text-2xl leading-8 font-bold text-on-surface lg:text-3xl lg:leading-10">Daftar Akun Pengrajin</h2>
       <p className="mt-2 text-sm leading-[22px] text-on-surface-variant sm:text-base sm:leading-6">
         Lengkapi data di bawah ini. Akun bisa dipakai setelah diverifikasi admin paguyuban.
       </p>
@@ -233,6 +246,26 @@ export function RegisterForm() {
             placeholder="cth. Siti Aminah"
             containerClassName="sm:col-span-2"
           />
+          <label className="flex flex-col gap-2 sm:col-span-2">
+            <span className="text-sm font-semibold text-on-surface">Foto KTP</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+              aria-invalid={Boolean(errors.fotoKtp)}
+              aria-describedby={errors.fotoKtp ? "foto-ktp-error" : "foto-ktp-help"}
+              className="rounded-xl border border-outline bg-surface-lowest p-3 text-sm"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                 setKtpFile(file); setFieldError("fotoKtp", undefined);
+                 if (file.type && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) setFieldError("fotoKtp", "Foto KTP harus JPG, PNG, atau WebP.");
+                 else if (file.size > 2 * 1024 * 1024) setFieldError("fotoKtp", "Foto KTP maksimal 2 MB.");
+                 else if (file.size) setFieldError("fotoKtp", undefined);
+               }}
+            />
+            <span id={errors.fotoKtp ? "foto-ktp-error" : "foto-ktp-help"} className={errors.fotoKtp ? "text-sm text-error" : "text-xs text-on-surface-variant"}>{errors.fotoKtp ?? "Dokumen verifikasi identitas (hanya dapat diakses oleh admin). JPG, PNG, atau WebP; maksimal 2 MB."}</span>
+          </label>
           <TextField
             {...fieldProps("umur")}
             label="Umur"
@@ -272,13 +305,12 @@ export function RegisterForm() {
           />
           <TextField {...fieldProps("lokasi")} label="Lokasi Toko" autoComplete="street-address" placeholder="cth. Gg. IX No. 21" />
           <SelectField
-            name="peran"
             label="Peran"
             required
             options={PERAN}
             value={values.peran}
-            onChange={handleChange("peran")}
-            onBlur={handleBlur("peran")}
+            // Select shadcn mengirim nilai langsung (bukan event); diteruskan ke handler yang sama dengan input lain.
+            onValueChange={(peran) => handleChange("peran")({ target: { value: peran } } as ChangeEvent<HTMLSelectElement>)}
             error={errors.peran}
           />
         </FormGroup>
@@ -310,7 +342,7 @@ export function RegisterForm() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               placeholder="Min. 8 karakter"
-              hint="Gabungan huruf dan angka, tanpa spasi."
+              hint="Huruf besar, huruf kecil, dan angka, tanpa spasi."
               trailing={
                 <button
                   type="button"
@@ -323,14 +355,34 @@ export function RegisterForm() {
               }
             />
             {strength > 0 && (
-              <div className="flex items-center gap-3" aria-live="polite">
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-high">
-                  <span className={cn("block h-full rounded-full transition-[width] duration-300", STRENGTH[strength].bar)} />
-                </span>
-                <span className="w-20 text-right text-[11px] leading-[14px] font-semibold text-on-surface-variant">
-                  {STRENGTH[strength].label}
-                </span>
-              </div>
+              <>
+                <div className="flex items-center gap-3" aria-live="polite">
+                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-high">
+                    <span className={cn("block h-full rounded-full transition-[width] duration-300", STRENGTH[strength].bar)} />
+                  </span>
+                  <span className="w-20 text-right text-[11px] leading-[14px] font-semibold text-on-surface-variant">
+                    {STRENGTH[strength].label}
+                  </span>
+                </div>
+                {/* Daftar syarat yang sama dengan backend, dicentang langsung saat mengetik. */}
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-1" aria-label="Syarat kata sandi">
+                  {PASSWORD_RULES.map((rule) => {
+                    const met = rule.test(values.password);
+                    return (
+                      <li
+                        key={rule.label}
+                        className={cn("flex items-center gap-1.5 text-[11px] leading-[14px]", met ? "text-secondary" : "text-on-surface-variant")}
+                      >
+                        {met ? <Check className="size-3 shrink-0" aria-hidden /> : <X className="size-3 shrink-0" aria-hidden />}
+                        <span>
+                          {rule.label}
+                          <span className="sr-only">{met ? " (terpenuhi)" : " (belum)"}</span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
             )}
           </div>
           <TextField
@@ -377,10 +429,8 @@ export function RegisterForm() {
           Masuk di sini
         </Link>
       </p>
-      <a href={PORTAL_PUBLIK_URL} className="mt-4 flex items-center justify-center gap-2 text-sm text-primary hover:underline sm:text-base">
-        <ArrowLeft className="size-4" aria-hidden />
-        Kembali ke situs
-      </a>
     </div>
   );
 }
+
+

@@ -1,24 +1,18 @@
 "use client";
 
 import { Info, LogOut, Power, Sprout } from "lucide-react";
-import { useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useAdminShell } from "@/context/AdminShellContext";
-import { logout } from "@/lib/actions/auth";
+import { useCurrentUser, useUserAuth } from "@/lib/user-auth";
 
 const TITLE_ID = "logout-dialog-title";
 
 export function LogoutDialog() {
-  const { user, isLogoutOpen, closeLogout } = useAdminShell();
-  const [isPending, startTransition] = useTransition();
-
-  const handleLogout = () => {
-    startTransition(async () => {
-      // Server Action: cabut sesi di Express, hapus cookie, lalu redirect ke /login.
-      await logout();
-    });
-  };
+  const user = useCurrentUser();
+  // logout(): Server Action yang mencabut sesi di Express, menghapus cookie, lalu redirect ke /login.
+  const { logout: handleLogout, isLoggingOut: isPending } = useUserAuth();
+  const { isLogoutOpen, closeLogout } = useAdminShell();
 
   return (
     <Modal open={isLogoutOpen} onClose={closeLogout} labelledBy={TITLE_ID} accentBar>

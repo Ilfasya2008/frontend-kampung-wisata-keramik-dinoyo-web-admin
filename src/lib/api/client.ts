@@ -1,13 +1,21 @@
 import {
   type ActionResult,
+  cabutSesiLain,
+  createProduk,
+  updateProduk,
   createToko,
+  gantiPassword,
+  ubahSapaan,
   putuskanPengajuan,
   removeProduk,
+  setProdukPublic,
   removeToko,
   updateAkunStatus,
   updateToko,
+  uploadFotoProduk,
+  uploadMediaToko,
 } from "@/lib/actions/api";
-import type { StatusAkun, TokoFormValues } from "@/types";
+import type { MediaToko, ProdukFormValues, StatusAkun, TokoFormValues } from "@/types";
 import { ApiError } from "./config";
 
 /**
@@ -24,12 +32,32 @@ async function unwrap<T>(pending: Promise<ActionResult<T>>): Promise<T> {
 export const tokoApi = {
   create: (values: TokoFormValues) => unwrap(createToko(values)),
   update: (slug: string, values: Partial<TokoFormValues>) => unwrap(updateToko(slug, values)),
+  /** File dibungkus FormData — satu-satunya cara mengirim berkas ke Server Action. */
+  uploadMedia: (slug: string, jenis: MediaToko, file: File) => {
+    const formData = new FormData();
+    formData.append("berkas", file);
+    return unwrap(uploadMediaToko(slug, jenis, formData));
+  },
   remove: (slug: string) => unwrap(removeToko(slug)),
   putuskanPengajuan: (slug: string, keputusan: "verifikasi" | "tolak") => unwrap(putuskanPengajuan(slug, keputusan)),
 };
 
 export const produkApi = {
-  remove: (id: number) => unwrap(removeProduk(id)),
+  create: (values: ProdukFormValues) => unwrap(createProduk(values)),
+  update: (id: number, values: Partial<ProdukFormValues>) => unwrap(updateProduk(id, values)),
+  uploadFoto: (id: number, file: File) => {
+    const formData = new FormData();
+    formData.append("berkas", file);
+    return unwrap(uploadFotoProduk(id, formData));
+  },
+    remove: (id: number) => unwrap(removeProduk(id)),
+    setPublic: (id: number, aktifPublik: boolean) => unwrap(setProdukPublic(id, aktifPublik)),
+};
+
+export const profilApi = {
+  gantiPassword: (passwordLama: string, passwordBaru: string) => unwrap(gantiPassword(passwordLama, passwordBaru)),
+  cabutSesiLain: () => unwrap(cabutSesiLain()),
+  ubahSapaan: (sapaan: string) => unwrap(ubahSapaan(sapaan)),
 };
 
 export const akunApi = {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ADMIN_NAV, type NavItem } from "@/constants/navigation";
-import { useAdminShell } from "@/context/AdminShellContext";
+import { useUserAuth } from "@/lib/user-auth";
 import { cn } from "@/lib/utils";
 
 function isActive(item: NavItem, pathname: string) {
@@ -13,7 +13,7 @@ function isActive(item: NavItem, pathname: string) {
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { can } = useAdminShell();
+  const { can } = useUserAuth();
 
   return (
     <nav aria-label="Menu administrasi" className="flex flex-col gap-1.5 px-4">

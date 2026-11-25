@@ -3,7 +3,7 @@
 import { Save, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { useToast } from "@/context/ToastContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
@@ -15,7 +15,7 @@ import { ContactSection } from "./ContactSection";
 import { FormActionBar } from "./FormActionBar";
 import { IdentitySection } from "./IdentitySection";
 import { LocationSection } from "./LocationSection";
-import { MediaSection } from "./MediaSection";
+import { type MediaFiles, MediaSection } from "./MediaSection";
 import { NarrativeSection } from "./NarrativeSection";
 import { OperationalSection } from "./OperationalSection";
 import { StatusSection } from "./StatusSection";
@@ -43,11 +43,20 @@ export function TokoForm({ mode, initialValues, slug, coverPhoto, lastSaved }: T
   const [values, setValues] = useState<TokoFormValues>(initialValues);
   const [errors, setErrors] = useState<TokoFormErrors>({});
   const [submitting, setSubmitting] = useState<"publish" | "draft" | null>(null);
+  // Foto sampul baru diunggah setelah data toko tersimpan.
+  const [mediaFiles, setMediaFiles] = useState<MediaFiles>({ foto: null });
+  const [mediaErrors, setMediaErrors] = useState<{ foto?: string }>({});
 
   const isEdit = mode === "edit";
   useDocumentTitle(values.nama ? `${isEdit ? "Edit" : "Tambah"}: ${values.nama} • Dinoyo Craft Admin` : "Tambah Toko Baru • Dinoyo Craft Admin");
 
-  const isDirty = useMemo(() => JSON.stringify(values) !== JSON.stringify(initialValues), [values, initialValues]);
+  const hasNewMedia = mediaFiles.foto !== null;
+  const isDirty = useMemo(() => hasNewMedia || JSON.stringify(values) !== JSON.stringify(initialValues), [values, initialValues, hasNewMedia]);
+
+  const handleMediaChange = (jenis: "foto", file: File | null) => {
+    setMediaFiles((current) => ({ ...current, [jenis]: file }));
+    setMediaErrors((current) => ({ ...current, [jenis]: undefined }));
+  };
 
   const updateField: UpdateField = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -66,15 +75,46 @@ export function TokoForm({ mode, initialValues, slug, coverPhoto, lastSaved }: T
 
     setSubmitting(intent);
     const payload = { ...values, aktifPublik: intent === "publish" ? values.aktifPublik : false };
+    let savedSlug: string;
+    let message: string | undefined;
     try {
       const response = isEdit && slug ? await tokoApi.update(slug, payload) : await tokoApi.create(payload);
-      await invalidateCache([CACHE_TAGS.toko, CACHE_TAGS.dashboard]);
-      showToast(intent === "draft" ? "Draf toko tersimpan." : (response.message ?? "Data toko tersimpan."));
-      router.push("/toko");
+      savedSlug = response.data.slug;
+      message = response.message;
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Gagal menyimpan toko", "error");
       setSubmitting(null);
+      return;
     }
+
+    // Data toko sudah tersimpan; foto diunggah terpisah jika ada berkas baru.
+    const uploadErrors: { foto?: string } = {};
+    if (mediaFiles.foto) {
+      try {
+        await tokoApi.uploadMedia(savedSlug, "foto", mediaFiles.foto);
+        setMediaFiles((current) => ({ ...current, foto: null }));
+      } catch (error) {
+        uploadErrors.foto = error instanceof Error ? error.message : "Berkas gagal diunggah.";
+      }
+    }
+
+    try {
+      await invalidateCache([CACHE_TAGS.toko, CACHE_TAGS.dashboard]);
+    } catch {
+      // Cache hanya akan segar sedikit lebih lambat — tidak perlu menghentikan alur.
+    }
+
+    if (uploadErrors.foto) {
+      showToast(`Data toko tersimpan, tetapi foto sampul gagal diunggah: ${uploadErrors.foto}`, "error");
+      setMediaErrors(uploadErrors);
+      setSubmitting(null);
+      if (isEdit) router.refresh();
+      else router.replace(`/toko/${savedSlug}`);
+      return;
+    }
+
+    showToast(intent === "draft" ? "Draf toko tersimpan." : (message ?? "Data toko tersimpan."));
+    router.push("/toko");
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -107,9 +147,9 @@ export function TokoForm({ mode, initialValues, slug, coverPhoto, lastSaved }: T
             </p>
           </div>
           <div className="flex shrink-0 gap-3">
-            <Button variant="tonal" size="lg" onClick={() => router.back()}>
+            <ButtonLink href="/toko" variant="tonal" size="lg" >
               Batal
-            </Button>
+            </ButtonLink>
             <Button type="submit" size="lg" isLoading={submitting === "publish"} disabled={submitting !== null}>
               {submitting !== "publish" && <Save className="size-4" aria-hidden />}
               Simpan Toko
@@ -126,7 +166,7 @@ export function TokoForm({ mode, initialValues, slug, coverPhoto, lastSaved }: T
           <OperationalSection values={values} errors={errors} updateField={updateField} />
         </div>
         <div className="flex min-w-0 flex-col gap-6">
-          <MediaSection initialCover={coverPhoto} />
+          <MediaSection saved={coverPhoto} files={mediaFiles} onFileChange={handleMediaChange} uploadErrors={mediaErrors} />
           <LocationSection values={values} errors={errors} updateField={updateField} />
           <StatusSection values={values} updateField={updateField} />
         </div>
