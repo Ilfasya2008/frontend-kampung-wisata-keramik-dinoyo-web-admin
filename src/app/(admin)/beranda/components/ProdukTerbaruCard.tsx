@@ -50,7 +50,7 @@ export function ProdukTerbaruCard({ produk }: { produk: Produk[] }) {
                 <p className="text-[11px] text-on-surface-variant">{item.sku}</p>
               </div>
               <p className="text-[11px] text-on-surface-variant">
-                {item.stokLabel} • {item.lokasiStok}
+                {item.lokasiStok ? `${item.stokLabel} • ${item.lokasiStok}` : item.stokLabel}
               </p>
             </div>
           </li>

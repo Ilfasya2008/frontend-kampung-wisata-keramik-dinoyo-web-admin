@@ -70,7 +70,7 @@ export function StatusSection({ values, updateField }: StatusSectionProps) {
                 ? "Toko dapat ditemukan oleh wisatawan di peta & pencarian"
                 : "Tersedia setelah toko berstatus Terverifikasi oleh Paguyuban"
             }
-            checked={values.aktifPublik}
+            checked={isVerified && values.aktifPublik}
             disabled={!isVerified}
             onChange={(checked) => updateField("aktifPublik", checked)}
           />
@@ -80,7 +80,7 @@ export function StatusSection({ values, updateField }: StatusSectionProps) {
             label="Akreditasi Paguyuban Terverifikasi"
             description="Tanda keaslian produk karya pengrajin binaan Dinoyo"
             tone="primary"
-            checked={values.akreditasi}
+            checked={isVerified && values.akreditasi}
             disabled={!isAdmin || !isVerified}
             onChange={(checked) => updateField("akreditasi", checked)}
             adornment={<BadgeCheck className="size-4 text-secondary" aria-hidden />}

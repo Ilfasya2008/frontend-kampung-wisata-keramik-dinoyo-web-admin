@@ -28,6 +28,7 @@ export interface AdminUser {
   nama: string;
   sapaan: string;
   email: string;
+  avatar?: string | null;
   /** Label peran untuk tampilan, mis. "Admin Paguyuban". */
   peran: string;
   role: Role;
@@ -403,6 +404,7 @@ export interface ProfilData {
   nama: string;
   sapaan: string;
   email: string;
+  avatar?: string | null;
   username: string;
   peran: string;
   role: Role;

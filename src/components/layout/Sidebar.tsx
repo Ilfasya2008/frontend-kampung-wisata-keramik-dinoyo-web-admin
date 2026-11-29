@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink, LogOut, UserRound, X } from "lucide-react";
+import Image from "next/image";
 import { useEffect } from "react";
 import { PORTAL_PUBLIK_URL } from "@/constants/navigation";
 import { useAdminShell } from "@/context/AdminShellContext";
@@ -68,8 +69,8 @@ export function Sidebar() {
         <div className="p-4">
           <div className="flex flex-col gap-3 rounded-xl bg-surface-container p-3 shadow-card">
             <div className="flex items-center gap-3">
-              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-                <UserRound className="size-4" aria-hidden />
+              <span className="inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-on-primary">
+                {user.avatar ? <Image src={user.avatar} alt={user.nama} width={36} height={36} className="size-full object-cover" /> : <UserRound className="size-4" aria-hidden />}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-on-surface">{user.nama}</p>

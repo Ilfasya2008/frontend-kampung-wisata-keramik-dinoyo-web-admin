@@ -83,6 +83,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/toko/**", search: "" },
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/produk/**", search: "" },
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/avatar/**", search: "" },
     ],
   },
   experimental: {

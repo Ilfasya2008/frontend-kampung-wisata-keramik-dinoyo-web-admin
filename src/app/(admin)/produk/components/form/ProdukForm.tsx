@@ -20,12 +20,14 @@ import { FOTO_ACCEPT, FOTO_MAX_BYTES, formatBytes, validateFoto } from "@/lib/va
 import type { HargaPasar, ProdukFormValues } from "@/types";
 import { STATUS_PRODUK_TONE } from "../produkTone";
 import {
-  BAHAN_SARAN,
+  BAHAN_LAINNYA,
+  BAHAN_OPTIONS,
   emptyProdukForm,
   LABEL_KOLOM,
   LABEL_SARAN,
   type ProdukFormErrors,
   STATUS_PRODUK_OPTIONS,
+  TEKNIK_LAINNYA,
   TEKNIK_OPTIONS,
   validateProdukForm,
 } from "./produkFormConfig";
@@ -65,6 +67,8 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [values, setValues] = useState<ProdukFormValues>(() => emptyProdukForm(initialTokoSlug ?? toko[0]?.slug ?? "", kategori[0] ?? ""));
+  const [customTeknik, setCustomTeknik] = useState(false);
+  const [customBahan, setCustomBahan] = useState(false);
   // Validasi langsung: error sebuah kolom baru tampil setelah kolom itu disentuh (blur/dipilih)
   // atau setelah tombol Simpan ditekan — tidak memarahi pengguna sebelum sempat mengetik.
   const [touched, setTouched] = useState<ReadonlySet<keyof ProdukFormValues>>(new Set());
@@ -116,7 +120,12 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
     let produkId: number;
     let message: string | undefined;
     try {
-      const response = await produkApi.create(values);
+      const response = await produkApi.create({
+        ...values,
+        teknik: values.teknik.trim(),
+        bahan: values.bahan.trim(),
+        lokasiStok: values.lokasiStok.trim(),
+      });
       produkId = response.data.id;
       message = response.message;
     } catch (error) {
@@ -155,7 +164,7 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
     { label: "Teknik pembuatan", ok: !cek.teknik },
     { label: "Bahan", ok: !cek.bahan },
     { label: "Harga jual", ok: !cek.harga },
-    { label: "Stok & lokasi", ok: !cek.stok && !cek.lokasiStok },
+    { label: "Stok", ok: !cek.stok },
     { label: "Foto produk (disarankan)", ok: foto !== null },
   ];
   const persenForm = Math.round((daftarCek.filter((item) => item.ok).length / daftarCek.length) * 100);
@@ -248,7 +257,7 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
         <div className="flex min-w-0 flex-col gap-6">
           <FormSection title="Identitas Produk" description="Nama karya, kategori katalog, dan proses pembuatannya" icon={<Package />}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {toko.length > 1 ? (
+              {toko.length > 1 && (
                 <SelectField
                   label="Toko Pemilik"
                   required
@@ -258,12 +267,11 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
                   placeholder="Pilih toko"
                   error={errors.tokoSlug}
                 />
-              ) : (
-                <TextField label="Toko Pemilik" value={`${toko[0].nama} — ${toko[0].lokasiGang}`} readOnly hint="Produk otomatis masuk ke toko Anda." />
               )}
               <SelectField
                 label="Kategori"
                 required
+                containerClassName={toko.length > 1 ? undefined : "md:col-span-2"}
                 options={kategori}
                 value={values.kategori}
                 onValueChange={(value) => pilih("kategori", value)}
@@ -294,23 +302,74 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
                 label="Teknik Pembuatan"
                 required
                 options={TEKNIK_OPTIONS}
-                value={values.teknik}
-                onValueChange={(value) => pilih("teknik", value)}
+                value={customTeknik ? TEKNIK_LAINNYA : values.teknik}
+                onValueChange={(value) => {
+                  if (value === TEKNIK_LAINNYA) {
+                    setCustomTeknik(true);
+                    update("teknik", "");
+                    setTouched((current) => {
+                      if (!current.has("teknik")) return current;
+                      const next = new Set(current);
+                      next.delete("teknik");
+                      return next;
+                    });
+                  } else {
+                    setCustomTeknik(false);
+                    pilih("teknik", value);
+                  }
+                }}
                 placeholder="Pilih teknik pembuatan"
-                hint="Daftar resmi paguyuban — agar katalog seragam dan mudah difilter."
-                error={errors.teknik}
+                hint="Pilih dari daftar atau pilih Lainnya untuk mengisi teknik khusus."
+                error={customTeknik ? undefined : errors.teknik}
               />
-              <TextField
+              {customTeknik && (
+                <TextField
+                  label="Teknik Pembuatan Lainnya"
+                  required
+                  placeholder="mis. Pembakaran Raku, Glasir Abu Jerami"
+                  maxLength={80}
+                  value={values.teknik}
+                  onChange={(event) => update("teknik", event.target.value)}
+                  onBlur={() => sentuh("teknik")}
+                  error={errors.teknik}
+                />
+              )}
+              <SelectField
                 label="Bahan"
                 required
-                list="saran-bahan"
-                placeholder="mis. High-fired Stoneware"
-                maxLength={80}
-                value={values.bahan}
-                onChange={(event) => update("bahan", event.target.value)}
-                onBlur={() => sentuh("bahan")}
-                error={errors.bahan}
+                options={BAHAN_OPTIONS}
+                value={customBahan ? BAHAN_LAINNYA : values.bahan}
+                onValueChange={(value) => {
+                  if (value === BAHAN_LAINNYA) {
+                    setCustomBahan(true);
+                    update("bahan", "");
+                    setTouched((current) => {
+                      if (!current.has("bahan")) return current;
+                      const next = new Set(current);
+                      next.delete("bahan");
+                      return next;
+                    });
+                  } else {
+                    setCustomBahan(false);
+                    pilih("bahan", value);
+                  }
+                }}
+                placeholder="Pilih bahan"
+                hint="Pilih dari daftar atau pilih Lainnya untuk mengisi bahan khusus."
+                error={customBahan ? undefined : errors.bahan}
               />
+              {customBahan && (
+                <TextField
+                  label="Bahan Lainnya"
+                  required
+                  placeholder="mis. Tanah Liat Putih Kasongan, Stoneware Hitam"
+                  maxLength={80}
+                  value={values.bahan}
+                  onChange={(event) => update("bahan", event.target.value)}
+                  onBlur={() => sentuh("bahan")}
+                  error={errors.bahan}
+                />
+              )}
               <SelectField
                 label="Label Etalase (opsional)"
                 options={LABEL_SARAN}
@@ -319,11 +378,6 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
                 hint="Kosongkan bila tidak perlu label khusus."
               />
             </div>
-            <datalist id="saran-bahan">
-              {BAHAN_SARAN.map((item) => (
-                <option key={item} value={item} />
-              ))}
-            </datalist>
           </FormSection>
 
           <FormSection title="Harga & Stok" description="Harga jual, ketersediaan, dan lokasi penyimpanan di galeri" icon={<Banknote />}>
@@ -388,9 +442,9 @@ export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: Prod
                 error={errors.stok}
               />
               <TextField
-                label="Lokasi Stok"
-                required
+                label="Lokasi Stok (opsional)"
                 placeholder="mis. Rak A-12 Galeri"
+                hint="Opsional — lokasi penyimpanan atau rak etalase."
                 maxLength={80}
                 value={values.lokasiStok}
                 onChange={(event) => update("lokasiStok", event.target.value)}

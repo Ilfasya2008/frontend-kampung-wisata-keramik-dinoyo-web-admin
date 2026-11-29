@@ -13,6 +13,8 @@ import {
   updateAkunStatus,
   updateToko,
   uploadFotoProduk,
+  uploadAvatarProfil,
+  hapusAvatarProfil,
   uploadGaleriToko,
   deleteGaleriToko,
   uploadMediaToko,
@@ -66,6 +68,12 @@ export const profilApi = {
   gantiPassword: (passwordLama: string, passwordBaru: string) => unwrap(gantiPassword(passwordLama, passwordBaru)),
   cabutSesiLain: () => unwrap(cabutSesiLain()),
   ubahSapaan: (sapaan: string) => unwrap(ubahSapaan(sapaan)),
+  uploadAvatar: (file: File) => {
+    const formData = new FormData();
+    formData.append("berkas", file);
+    return unwrap(uploadAvatarProfil(formData));
+  },
+  removeAvatar: () => unwrap(hapusAvatarProfil()),
 };
 
 export const akunApi = {

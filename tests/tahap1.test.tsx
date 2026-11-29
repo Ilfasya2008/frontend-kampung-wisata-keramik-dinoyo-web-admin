@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AkunStatusDialog } from "@/app/(admin)/akun/components/AkunStatusDialog";
 import { VerificationPanel } from "@/app/(admin)/dashboard/components/VerificationPanel";
 import { VerificationStandardCard } from "@/app/(admin)/toko/components/VerificationStandardCard";
+import { EMPTY_TOKO_FORM, toFormValues } from "@/app/(admin)/toko/components/form/formConfig";
 import { StatusSection } from "@/app/(admin)/toko/components/form/StatusSection";
 import { ToastProvider } from "@/context/ToastContext";
 import { UserAuthProvider } from "@/lib/user-auth";
-import type { AdminUser, Akun, TokoFormValues } from "@/types";
+import type { AdminUser, Akun, Toko, TokoFormValues } from "@/types";
 
 const dal = vi.hoisted(() => ({ getSessionToken: vi.fn(), authFetch: vi.fn() }));
 vi.mock("@/lib/dal", () => dal);
@@ -69,6 +70,56 @@ describe("Tahap 1 P0-2: StatusSection public visibility gate", () => {
     const verifiedSwitch = screen.getByRole("switch", { name: /aktif di direktori publik/i });
     expect((verifiedSwitch as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByText("Toko dapat ditemukan oleh wisatawan di peta & pencarian")).toBeTruthy();
+  });
+
+  it("forces unchecked & disabled toggles when status === menunggu even if incoming aktifPublik/akreditasi are true, and defaults EMPTY_TOKO_FORM.aktifPublik to false", () => {
+    expect(EMPTY_TOKO_FORM.aktifPublik).toBe(false);
+
+    const incomingUnverifiedToko: Toko = {
+      id: 99,
+      slug: "studio-dinoyo",
+      nama: "Studio Dinoyo",
+      nib: "1234567890",
+      keterangan: "",
+      pemilik: "Ibu Sari",
+      whatsapp: "081233419081",
+      lokasiGang: "Gg. IX",
+      wilayah: "Koridor Jl. MT Haryono (Depan)",
+      alamat: "Jl. MT Haryono No. 10",
+      koordinat: "-7.9421, 112.6087",
+      spesialisasi: "Gerabah",
+      kategori: ["Gerabah"],
+      jumlahProduk: 0,
+      tahunBerdiri: 2015,
+      deskripsi: "Studio kriya keramik tradisional di Kampung Wisata Dinoyo.",
+      jamBuka: "09.00 - 17.00",
+      status: "menunggu",
+      foto: "/images/sampul-galeri.jpg",
+      aktifPublik: true,
+      akreditasi: true,
+      diperbarui: "2026-11-29T00:00:00.000Z",
+    };
+
+    const converted = toFormValues(incomingUnverifiedToko);
+    expect(converted.aktifPublik).toBe(false);
+    expect(converted.akreditasi).toBe(false);
+
+    render(
+      <UserAuthProvider user={adminUser}>
+        <StatusSection
+          values={{ ...baseFormValues, status: "menunggu", aktifPublik: true, akreditasi: true }}
+          updateField={vi.fn()}
+        />
+      </UserAuthProvider>,
+    );
+
+    const publicSwitch = screen.getByRole("switch", { name: /aktif di direktori publik/i }) as HTMLButtonElement;
+    expect(publicSwitch.getAttribute("aria-checked")).toBe("false");
+    expect(publicSwitch.disabled).toBe(true);
+
+    const akreditasiSwitch = screen.getByRole("switch", { name: /akreditasi paguyuban terverifikasi/i }) as HTMLButtonElement;
+    expect(akreditasiSwitch.getAttribute("aria-checked")).toBe("false");
+    expect(akreditasiSwitch.disabled).toBe(true);
   });
 });
 

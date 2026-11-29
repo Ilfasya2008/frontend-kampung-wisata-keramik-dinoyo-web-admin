@@ -5,7 +5,17 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { TextField, SelectField } from "@/components/ui/FormField";
 import type { Produk, StatusProduk } from "@/types";
-import { STATUS_PRODUK_OPTIONS, TEKNIK_OPTIONS } from "./form/produkFormConfig";
+import {
+  BAHAN_LAINNYA,
+  BAHAN_OPTIONS,
+  isPresetBahan,
+  isPresetTeknik,
+  STATUS_PRODUK_OPTIONS,
+  TEKNIK_LAINNYA,
+  TEKNIK_OPTIONS,
+  validateBahan,
+  validateTeknik,
+} from "./form/produkFormConfig";
 
 interface EditProdukModalProps {
   produk: Produk | null;
@@ -17,7 +27,7 @@ interface EditProdukModalProps {
 
 export function EditProdukModal({ produk, open, kategoriList, onClose, onSave }: EditProdukModalProps) {
   if (!produk || !open) return null;
-  return <EditProdukForm produk={produk} open={open} kategoriList={kategoriList} onClose={onClose} onSave={onSave} />;
+  return <EditProdukForm key={produk.id} produk={produk} open={open} kategoriList={kategoriList} onClose={onClose} onSave={onSave} />;
 }
 
 function EditProdukForm({ produk, open, kategoriList, onClose, onSave }: EditProdukModalProps & { produk: Produk }) {
@@ -25,15 +35,28 @@ function EditProdukForm({ produk, open, kategoriList, onClose, onSave }: EditPro
   const [harga, setHarga] = useState(produk.harga);
   const [status, setStatus] = useState<StatusProduk>(produk.status);
   const [kategori, setKategori] = useState(produk.kategori);
+  const [customBahan, setCustomBahan] = useState(() => !isPresetBahan(produk.bahan));
   const [bahan, setBahan] = useState(produk.bahan);
+  const [bahanError, setBahanError] = useState<string>();
+  const [customTeknik, setCustomTeknik] = useState(() => !isPresetTeknik(produk.teknik));
   const [teknik, setTeknik] = useState(produk.teknik);
+  const [teknikError, setTeknikError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const errTeknik = validateTeknik(teknik);
+    const errBahan = validateBahan(bahan);
+    if (errTeknik || errBahan) {
+      setTeknikError(errTeknik);
+      setBahanError(errBahan);
+      return;
+    }
     setLoading(true);
     setError(null);
+    setTeknikError(undefined);
+    setBahanError(undefined);
     try {
       await onSave(produk.id, {
         nama: nama.trim(),
@@ -41,7 +64,7 @@ function EditProdukForm({ produk, open, kategoriList, onClose, onSave }: EditPro
         status,
         kategori,
         bahan: bahan.trim(),
-        teknik,
+        teknik: teknik.trim(),
       });
       onClose();
     } catch (err) {
@@ -77,11 +100,64 @@ function EditProdukForm({ produk, open, kategoriList, onClose, onSave }: EditPro
         </div>
         <SelectField
           label="Teknik Pembuatan"
-          value={teknik}
-          onValueChange={setTeknik}
+          value={customTeknik ? TEKNIK_LAINNYA : teknik}
+          onValueChange={(val) => {
+            if (val === TEKNIK_LAINNYA) {
+              setCustomTeknik(true);
+              setTeknik("");
+            } else {
+              setCustomTeknik(false);
+              setTeknik(val);
+            }
+            setTeknikError(undefined);
+          }}
           options={TEKNIK_OPTIONS.map((t) => ({ value: t.value, label: t.label }))}
+          error={customTeknik ? undefined : teknikError}
         />
-        <TextField label="Bahan" value={bahan} onChange={(e) => setBahan(e.target.value)} required />
+        {customTeknik && (
+          <TextField
+            label="Teknik Pembuatan Lainnya"
+            required
+            placeholder="mis. Pembakaran Raku, Glasir Abu Jerami"
+            maxLength={80}
+            value={teknik}
+            onChange={(e) => {
+              setTeknik(e.target.value);
+              if (teknikError) setTeknikError(undefined);
+            }}
+            error={teknikError}
+          />
+        )}
+        <SelectField
+          label="Bahan"
+          value={customBahan ? BAHAN_LAINNYA : bahan}
+          onValueChange={(val) => {
+            if (val === BAHAN_LAINNYA) {
+              setCustomBahan(true);
+              setBahan("");
+            } else {
+              setCustomBahan(false);
+              setBahan(val);
+            }
+            setBahanError(undefined);
+          }}
+          options={BAHAN_OPTIONS.map((b) => ({ value: b.value, label: b.label }))}
+          error={customBahan ? undefined : bahanError}
+        />
+        {customBahan && (
+          <TextField
+            label="Bahan Lainnya"
+            required
+            placeholder="mis. Tanah Liat Putih Kasongan, Stoneware Hitam"
+            maxLength={80}
+            value={bahan}
+            onChange={(e) => {
+              setBahan(e.target.value);
+              if (bahanError) setBahanError(undefined);
+            }}
+            error={bahanError}
+          />
+        )}
         <div className="mt-2 flex justify-end gap-3 pt-2">
           <Button type="button" variant="outline" onClick={onClose} disabled={loading}>Batal</Button>
           <Button type="submit" variant="primary" isLoading={loading}>Simpan Perubahan</Button>

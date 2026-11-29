@@ -52,7 +52,7 @@ export const EMPTY_TOKO_FORM: TokoFormValues = {
   whatsapp: "",
   jamBuka: JAM_BUKA_PRESET[0],
   fasilitas: [],
-  aktifPublik: true,
+  aktifPublik: false,
   akreditasi: false,
   status: "menunggu",
 };
@@ -71,8 +71,8 @@ export function toFormValues(toko: Toko): TokoFormValues {
     whatsapp: toko.whatsapp.replace(/\D/g, ""),
     jamBuka: toko.jamBuka,
     fasilitas: toko.fasilitas ?? [],
-    aktifPublik: toko.aktifPublik,
-    akreditasi: toko.akreditasi,
+    aktifPublik: toko.status === "terverifikasi" && toko.aktifPublik,
+    akreditasi: toko.status === "terverifikasi" && toko.akreditasi,
     status: toko.status,
   };
 }

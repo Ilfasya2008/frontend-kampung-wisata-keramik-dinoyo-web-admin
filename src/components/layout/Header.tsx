@@ -1,13 +1,16 @@
 "use client";
 
 import { Menu, Palette, UserRound } from "lucide-react";
+import Image from "next/image";
 import { useAdminShell } from "@/context/AdminShellContext";
 import { IconButton } from "@/components/ui/Button";
+import { useCurrentUser } from "@/lib/user-auth";
 import { BantuanMenu, NotifikasiMenu } from "./HeaderMenus";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Header() {
   const { isSidebarOpen, openSidebar, openLogout } = useAdminShell();
+  const user = useCurrentUser();
 
   return (
     <header className="sticky top-0 z-30 print:hidden border-b border-outline-variant/30 bg-surface/85 backdrop-blur-xl">
@@ -33,8 +36,14 @@ export function Header() {
           <ThemeToggle />
           <NotifikasiMenu />
           <BantuanMenu />
-          <IconButton label="Akun admin & logout" tone="primary" onClick={openLogout} className="size-8">
-            <UserRound className="size-4" />
+          <IconButton label="Akun admin & logout" tone="primary" onClick={openLogout} className="size-8 overflow-hidden">
+            {user.avatar ? (
+              <span className="size-full overflow-hidden rounded-full">
+                <Image src={user.avatar} alt={user.nama} width={32} height={32} className="size-full object-cover" />
+              </span>
+            ) : (
+              <UserRound className="size-4" />
+            )}
           </IconButton>
         </div>
       </div>

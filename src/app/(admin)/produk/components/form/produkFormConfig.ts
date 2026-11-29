@@ -9,11 +9,9 @@ export const STATUS_PRODUK_OPTIONS: { value: StatusProduk; label: string; hint: 
   { value: "habis", label: "Stok Habis", hint: "Tetap tampil di katalog" },
 ];
 
-/**
- * Teknik pembuatan resmi — HARUS sama dengan `TEKNIK_PEMBUATAN` di backend/src/models/produk.model.ts
- * (Express menolak nilai di luar daftar ini). Ditampilkan sebagai dropdown Select shadcn.
- */
-export const TEKNIK_OPTIONS = [
+export const TEKNIK_LAINNYA = "__lainnya__";
+
+const PRESET_TEKNIK_OPTIONS = [
   { value: "Putar Tangan", label: "Putar Tangan", description: "Dibentuk di atas meja putar (perbot)" },
   { value: "Hand Built Coiling", label: "Hand Built Coiling", description: "Pilinan tanah liat disusun melingkar" },
   { value: "Cetak Tuang (Slip Casting)", label: "Cetak Tuang (Slip Casting)", description: "Tanah cair dituang ke cetakan gips" },
@@ -25,9 +23,59 @@ export const TEKNIK_OPTIONS = [
   { value: "Lukis Tangan Halus", label: "Lukis Tangan Halus", description: "Motif dilukis tangan sebelum dibakar" },
   { value: "Glasir Celup", label: "Glasir Celup", description: "Pewarnaan dengan mencelup ke glasir" },
 ];
-const TEKNIK_VALID = new Set(TEKNIK_OPTIONS.map((item) => item.value));
+const PRESET_TEKNIK_SET = new Set(PRESET_TEKNIK_OPTIONS.map((item) => item.value));
 
-export const BAHAN_SARAN = ["High-fired Stoneware", "Earthenware Granular", "Semi-Porselen", "Porselen Halus", "Terakota Lokal"];
+/**
+ * Pilihan teknik pembuatan untuk dropdown Select shadcn: daftar preset paguyuban ditambah "Lainnya"
+ * agar studio bisa menuliskan teknik khusus (3–80 karakter).
+ */
+export const TEKNIK_OPTIONS = [
+  ...PRESET_TEKNIK_OPTIONS,
+  { value: TEKNIK_LAINNYA, label: "Lainnya", description: "Tulis teknik pembuatan khusus studio Anda" },
+];
+
+export function isPresetTeknik(value: string): boolean {
+  return PRESET_TEKNIK_SET.has(value);
+}
+
+export function validateTeknik(raw: string): string | undefined {
+  const teknik = raw.trim();
+  if (!teknik || teknik === TEKNIK_LAINNYA) return "Pilih atau tulis teknik pembuatan.";
+  if (teknik.length < 3) return "Teknik pembuatan minimal 3 karakter.";
+  if (teknik.length > 80) return "Teknik pembuatan maksimal 80 karakter.";
+  if (!BAHAN_PRODUK_PATTERN.test(teknik)) return "Teknik pembuatan hanya boleh berisi huruf, angka, spasi, dan tanda baca sederhana.";
+  return undefined;
+}
+
+export const BAHAN_LAINNYA = "__lainnya__";
+
+const PRESET_BAHAN_OPTIONS = [
+  { value: "High-fired Stoneware", label: "High-fired Stoneware", description: "Keramik bakar suhu tinggi, padat & tahan lama" },
+  { value: "Earthenware Granular", label: "Earthenware Granular", description: "Tanah liat bertekstur alami untuk gerabah" },
+  { value: "Semi-Porselen", label: "Semi-Porselen", description: "Campuran porselen & tanah liat lokal Dinoyo" },
+  { value: "Porselen Halus", label: "Porselen Halus", description: "Putih halus, ringan, dan tahan panas" },
+  { value: "Terakota Lokal", label: "Terakota Lokal", description: "Tanah liat merah bakar rendah khas Malang" },
+];
+const PRESET_BAHAN_SET = new Set(PRESET_BAHAN_OPTIONS.map((item) => item.value));
+
+export const BAHAN_OPTIONS = [
+  ...PRESET_BAHAN_OPTIONS,
+  { value: BAHAN_LAINNYA, label: "Lainnya", description: "Tulis bahan khusus studio Anda" },
+];
+
+export function isPresetBahan(value: string): boolean {
+  return PRESET_BAHAN_SET.has(value);
+}
+
+export function validateBahan(raw: string): string | undefined {
+  const bahan = raw.trim();
+  if (!bahan || bahan === BAHAN_LAINNYA) return "Pilih atau tulis bahan.";
+  if (bahan.length < 3) return "Bahan minimal 3 karakter.";
+  if (bahan.length > 80) return "Bahan maksimal 80 karakter.";
+  if (!BAHAN_PRODUK_PATTERN.test(bahan)) return "Bahan hanya boleh berisi huruf, angka, spasi, dan tanda baca sederhana.";
+  return undefined;
+}
+
 export const LABEL_SARAN = ["", "Best Seller", "Edisi Terbatas", "Karya Maestro", "Baru"];
 
 /** Label kolom untuk ringkasan error di atas formulir. */
@@ -65,7 +113,6 @@ export function emptyProdukForm(tokoSlug: string, kategori: string): ProdukFormV
 export function validateProdukForm(values: ProdukFormValues): ProdukFormErrors {
   const errors: ProdukFormErrors = {};
   const nama = values.nama.trim();
-  const bahan = values.bahan.trim();
   const lokasi = values.lokasiStok.trim();
 
   if (!values.tokoSlug) errors.tokoSlug = "Pilih toko pemilik produk.";
@@ -77,13 +124,11 @@ export function validateProdukForm(values: ProdukFormValues): ProdukFormErrors {
   else if (!NAMA_PRODUK_PATTERN.test(nama)) errors.nama = "Hanya huruf, spasi, dan tanda baca sederhana (. , - & ( ) / ').";
 
   if (!values.kategori) errors.kategori = "Pilih kategori produk.";
-  if (!values.teknik) errors.teknik = "Pilih teknik pembuatan.";
-  else if (!TEKNIK_VALID.has(values.teknik)) errors.teknik = "Teknik tidak ada di daftar resmi paguyuban.";
+  const teknikError = validateTeknik(values.teknik);
+  if (teknikError) errors.teknik = teknikError;
 
-  if (!bahan) errors.bahan = "Bahan wajib diisi.";
-  else if (bahan.length < 3) errors.bahan = "Bahan minimal 3 karakter.";
-  else if (bahan.length > 80) errors.bahan = "Bahan maksimal 80 karakter.";
-  else if (!BAHAN_PRODUK_PATTERN.test(bahan)) errors.bahan = "Bahan hanya boleh huruf, angka, spasi, dan tanda baca sederhana.";
+  const bahanError = validateBahan(values.bahan);
+  if (bahanError) errors.bahan = bahanError;
 
   if (!values.harga) errors.harga = "Harga jual wajib diisi.";
   else if (!Number.isInteger(values.harga) || values.harga < 1000) errors.harga = "Harga minimal Rp 1.000.";
@@ -93,8 +138,7 @@ export function validateProdukForm(values: ProdukFormValues): ProdukFormErrors {
   else if (values.stok > 100_000) errors.stok = "Stok maksimal 100.000.";
   else if (values.status === "tersedia" && values.stok === 0) errors.stok = "Isi jumlah stok, atau ubah status menjadi Pre-order/Habis.";
 
-  if (!lokasi) errors.lokasiStok = "Lokasi stok wajib diisi (mis. Rak A-12 Galeri).";
-  else if (lokasi.length < 2) errors.lokasiStok = "Lokasi stok minimal 2 karakter.";
+  if (lokasi.length > 80) errors.lokasiStok = "Lokasi stok maksimal 80 karakter.";
 
   if (values.catatanHarga.length > 80) errors.catatanHarga = "Catatan harga maksimal 80 karakter.";
   return errors;

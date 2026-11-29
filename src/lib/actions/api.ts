@@ -220,6 +220,25 @@ export async function ubahSapaan(sapaan: string) {
   return call<ApiResponse<{ sapaan: string }>>("/auth/profil", { method: "PATCH", payload: { sapaan } });
 }
 
+export async function uploadAvatarProfil(formData: FormData) {
+  const denied = await authorize("profil:update");
+  if (denied) return denied;
+  if (!(formData instanceof FormData)) return fail(400, "Permintaan unggah tidak valid.");
+
+  const file = formData.get("berkas");
+  if (!(file instanceof File)) return fail(400, "Pilih gambar yang akan diunggah.");
+  const error = validateFoto(file);
+  if (error) return fail(422, error);
+
+  return call<ApiResponse<{ avatar: string }>>("/auth/profil/avatar", { method: "PUT", payload: file, contentType: file.type });
+}
+
+export async function hapusAvatarProfil() {
+  const denied = await authorize("profil:update");
+  if (denied) return denied;
+  return call<ApiResponse<{ avatar: null }>>("/auth/profil/avatar", { method: "DELETE" });
+}
+
 export async function cabutSesiLain() {
   const denied = await authorize("profil:update");
   if (denied) return denied;
