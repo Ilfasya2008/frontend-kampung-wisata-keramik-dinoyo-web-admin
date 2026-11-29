@@ -13,6 +13,19 @@ export type RegisterResult =
   | { ok: true; message: string }
   | { ok: false; message: string; fieldErrors: Partial<Record<keyof RegisterPayload, string>> };
 
+export type ForgotPasswordResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string; fieldErrors: Partial<Record<"email", string>> };
+
+export interface ResetPasswordPayload {
+  token: string;
+  passwordBaru: string;
+}
+
+export type ResetPasswordResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string; fieldErrors: Partial<Record<keyof ResetPasswordPayload, string>> };
+
 /**
  * IP & User-Agent asli pengguna. Tanpa X-Forwarded-For, Express melihat semua request
  * datang dari server Next.js sehingga pembatas laju (login, daftar, unggah KTP) berlaku kolektif.
@@ -131,6 +144,66 @@ export async function register(payload: RegisterPayload): Promise<RegisterResult
     return { ok: false, message: body?.message ?? `Pendaftaran gagal (${response.status})`, fieldErrors };
   }
   return { ok: true, message: body?.message ?? "Pendaftaran berhasil." };
+}
+
+export async function requestPasswordReset(email: string): Promise<ForgotPasswordResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/lupa-sandi`, {
+      method: "POST",
+      headers: await jsonHeaders(),
+      body: JSON.stringify({ email }),
+      cache: "no-store",
+    });
+  } catch {
+    return { ok: false, message: "Server API tidak dapat dihubungi.", fieldErrors: {} };
+  }
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const details: Partial<FieldErrorDetail>[] = Array.isArray(body?.error?.details) ? body.error.details : [];
+    const fieldErrors: Partial<Record<"email", string>> = {};
+    for (const { field, message } of details) {
+      if (field === "email" && message) fieldErrors.email = `${message}.`;
+    }
+    return { ok: false, message: body?.message ?? `Permintaan reset gagal (${response.status})`, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    message: body?.message ?? "Jika email terdaftar dan aktif, tautan atur ulang kata sandi telah dikirim.",
+  };
+}
+
+export async function resetPassword(payload: ResetPasswordPayload): Promise<ResetPasswordResult> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/reset-sandi`, {
+      method: "POST",
+      headers: await jsonHeaders(),
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    });
+  } catch {
+    return { ok: false, message: "Server API tidak dapat dihubungi.", fieldErrors: {} };
+  }
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const details: Partial<FieldErrorDetail>[] = Array.isArray(body?.error?.details) ? body.error.details : [];
+    const fieldErrors: Partial<Record<keyof ResetPasswordPayload, string>> = {};
+    for (const { field, message } of details) {
+      if (field && message && field in payload) {
+        fieldErrors[field as keyof ResetPasswordPayload] = `${message}.`;
+      }
+    }
+    return { ok: false, message: body?.message ?? `Pengaturan ulang kata sandi gagal (${response.status})`, fieldErrors };
+  }
+
+  return {
+    ok: true,
+    message: body?.message ?? "Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru.",
+  };
 }
 
 /** Logout: cabut sesi di server (bukan sekadar hapus cookie), lalu kembali ke login. */

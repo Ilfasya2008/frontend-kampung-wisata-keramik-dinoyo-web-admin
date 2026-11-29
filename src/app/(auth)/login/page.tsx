@@ -50,6 +50,7 @@ async function FormMasuk({ searchParams }: Pick<PageProps<"/login">, "searchPara
         justLoggedOut={params.keluar === "1"}
         sessionExpired={params.sesi === "berakhir"}
         justRegistered={params.daftar === "berhasil"}
+        justReset={params.reset === "berhasil"}
       />
     </FreshOnNavigate>
   );

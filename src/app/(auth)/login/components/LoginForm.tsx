@@ -16,6 +16,7 @@ interface LoginFormProps {
   justLoggedOut: boolean;
   sessionExpired: boolean;
   justRegistered: boolean;
+  justReset?: boolean;
 }
 
 interface FormErrors {
@@ -33,7 +34,7 @@ function validate(identifier: string, password: string): FormErrors {
   return errors;
 }
 
-export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegistered }: LoginFormProps) {
+export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegistered, justReset = false }: LoginFormProps) {
   const router = useRouter();
   const { showToast } = useToast();
   const { login } = useUserAuth();
@@ -63,8 +64,11 @@ export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegiste
     } else if (justRegistered) {
       hasAnnounced.current = true;
       showToast("Pendaftaran berhasil. Akun bisa dipakai setelah diaktifkan admin paguyuban.");
+    } else if (justReset) {
+      hasAnnounced.current = true;
+      showToast("Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.");
     }
-  }, [justLoggedOut, sessionExpired, justRegistered, showToast]);
+  }, [justLoggedOut, sessionExpired, justRegistered, justReset, showToast]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -150,13 +154,9 @@ export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegiste
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Checkbox label="Ingat saya" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="text-base" />
-          <button
-            type="button"
-            className="text-base text-primary hover:underline"
-            onClick={() => showToast("Hubungi sekretariat paguyuban untuk mengatur ulang kata sandi.", "info")}
-          >
+          <Link href="/lupa-sandi" className="text-base text-primary hover:underline">
             Lupa kata sandi?
-          </button>
+          </Link>
         </div>
 
         <Button type="submit" size="lg" fullWidth isLoading={isSubmitting} className="h-[52px]">
