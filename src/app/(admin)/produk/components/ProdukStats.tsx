@@ -1,4 +1,4 @@
-import { Archive, CircleCheck, Clock, Flame, Sprout } from "lucide-react";
+import { Archive, CircleCheck, Clock, Eye, Flame, Sprout } from "lucide-react";
 import { MetricCard } from "@/components/ui/MetricCard";
 import type { RingkasanProduk } from "@/types";
 
@@ -37,25 +37,22 @@ export function ProdukStats({ ringkasan }: { ringkasan: RingkasanProduk }) {
         footer={
           <span className="flex items-center gap-1.5 text-tertiary-bright">
             <Clock className="size-3.5" aria-hidden />
-            Firing kiln cycle aktif
+            Pesanan sesuai permintaan
           </span>
         }
       />
-      <article className="flex flex-col justify-between gap-4 rounded-2xl bg-surface-high p-5 shadow-card">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-overline text-on-surface">Suhu Bakar Rata-rata</p>
-          <p className="text-xs font-bold text-primary">{ringkasan.suhuBakar}</p>
-        </div>
-        <div className="flex h-2 gap-1 overflow-hidden rounded-full" aria-hidden>
-          <span className="w-[66%] bg-secondary" />
-          <span className="w-[25%] bg-primary-container" />
-          <span className="w-[9%] bg-tertiary" />
-        </div>
-        <div className="grid grid-cols-2 gap-3 text-xs leading-[18px] text-on-surface-variant">
-          <span>Glazed Stoneware</span>
-          <span className="text-on-surface">Porselen Dinoyo</span>
-        </div>
-      </article>
+      <MetricCard
+        label="Etalase Publik"
+        value={ringkasan.aktifPublik}
+        icon={<Eye />}
+        iconTone="secondary"
+        footer={
+          <span className="flex items-center gap-1.5 text-secondary">
+            <CircleCheck className="size-3.5" aria-hidden />
+            {ringkasan.aktifPublik} tampil publik · {ringkasan.habis} habis
+          </span>
+        }
+      />
     </section>
   );
 }

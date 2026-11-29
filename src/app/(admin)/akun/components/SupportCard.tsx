@@ -1,5 +1,5 @@
 import { Headset } from "lucide-react";
-import { ToastButton } from "@/components/ui/ToastButton";
+import { buttonClasses } from "@/components/ui/Button";
 import { IconTile } from "@/components/ui/IconTile";
 
 export function SupportCard() {
@@ -17,9 +17,14 @@ export function SupportCard() {
           </p>
         </div>
       </div>
-      <ToastButton variant="secondary" message="Sekretariat Paguyuban: +62 341-555-0123 (Senin–Jumat)." size="lg" className="self-start sm:self-center">
+      <a
+        href="https://wa.me/6281235531979"
+        target="_blank"
+        rel="noreferrer"
+        className={buttonClasses({ variant: "secondary", size: "lg" }, "self-start sm:self-center")}
+      >
         Hubungi Sekretariat Dinoyo
-      </ToastButton>
+      </a>
     </section>
   );
 }

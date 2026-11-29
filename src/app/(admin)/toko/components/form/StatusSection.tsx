@@ -24,6 +24,7 @@ export function StatusSection({ values, updateField }: StatusSectionProps) {
   // Status & akreditasi adalah keputusan paguyuban; API mengabaikan field ini dari pengrajin.
   const isAdmin = useUserAuth().hasRole("admin");
   const statusId = useId();
+  const isVerified = values.status === "terverifikasi";
   return (
     <FormSection title="Status & Akreditasi Paguyuban" description="Kontrol keterbukaan data di portal publik" icon={<ShieldCheck />}>
       <div className="flex flex-col divide-y divide-outline-variant/40">
@@ -40,9 +41,12 @@ export function StatusSection({ values, updateField }: StatusSectionProps) {
             value={values.status}
             onValueChange={(value) => {
               updateField("status", value as TokoFormValues["status"]);
-              // Jaga konsistensi status ↔ visibilitas publik.
+              // Jaga konsistensi status ↔ visibilitas publik & akreditasi.
               if (value === "terverifikasi") updateField("aktifPublik", true);
-              if (value === "nonaktif") updateField("aktifPublik", false);
+              if (value === "menunggu" || value === "nonaktif") {
+                updateField("aktifPublik", false);
+                updateField("akreditasi", false);
+              }
             }}
             disabled={!isAdmin}
           >
@@ -61,8 +65,13 @@ export function StatusSection({ values, updateField }: StatusSectionProps) {
         <div className="py-5">
           <Toggle
             label="Aktif di Direktori Publik"
-            description="Toko dapat ditemukan oleh wisatawan di peta & pencarian"
+            description={
+              isVerified
+                ? "Toko dapat ditemukan oleh wisatawan di peta & pencarian"
+                : "Tersedia setelah toko berstatus Terverifikasi oleh Paguyuban"
+            }
             checked={values.aktifPublik}
+            disabled={!isVerified}
             onChange={(checked) => updateField("aktifPublik", checked)}
           />
         </div>
@@ -72,7 +81,7 @@ export function StatusSection({ values, updateField }: StatusSectionProps) {
             description="Tanda keaslian produk karya pengrajin binaan Dinoyo"
             tone="primary"
             checked={values.akreditasi}
-            disabled={!isAdmin}
+            disabled={!isAdmin || !isVerified}
             onChange={(checked) => updateField("akreditasi", checked)}
             adornment={<BadgeCheck className="size-4 text-secondary" aria-hidden />}
           />

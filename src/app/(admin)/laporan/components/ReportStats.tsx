@@ -1,69 +1,75 @@
-import { ArrowUp, Banknote, Bus, MessageSquareText, MousePointerClick, Palette, TrendingUp } from "lucide-react";
+import { MessageSquareText, Package, Store, TrendingDown, TrendingUp, Users } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { formatAngka } from "@/lib/utils";
 import type { LaporanData } from "@/types";
 
 export function ReportStats({ ringkasan }: { ringkasan: LaporanData["ringkasan"] }) {
-  const { totalWisatawan, workshopSelesai, estimasiOmzet, konversiWhatsapp } = ringkasan;
+  const { toko, produk, pengrajin, whatsapp } = ringkasan;
+  const pertumbuhan = whatsapp.pertumbuhan;
 
   return (
     <section aria-label="Ringkasan laporan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard
-        label="Total Wisatawan & Siswa"
-        value={formatAngka(totalWisatawan.nilai)}
-        icon={<Bus />}
+        label="Toko Terdaftar"
+        value={formatAngka(toko.total)}
+        icon={<Store />}
         iconTone="primary"
         footer={
           <span className="flex flex-wrap items-center gap-2">
-            <Badge tone="secondary" icon={<TrendingUp className="size-3" aria-hidden />}>
-              +{totalWisatawan.pertumbuhan}%
+            <Badge tone="secondary" dot>
+              {formatAngka(toko.terverifikasi)} terverifikasi
             </Badge>
-            {totalWisatawan.pembanding}
+            <span>{formatAngka(toko.aktifPublik)} tampil publik</span>
           </span>
         }
       />
       <MetricCard
-        label="Workshop Selesai"
-        value={`${workshopSelesai.nilai} Sesi`}
-        icon={<Palette />}
+        label="Katalog Produk"
+        value={formatAngka(produk.total)}
+        icon={<Package />}
         iconTone="secondary"
         footer={
           <span className="flex flex-wrap items-center gap-2">
-            <Badge tone="neutral" dot>
-              {workshopSelesai.mendatang} Sesi Mendatang
+            <Badge tone="secondary" dot>
+              {formatAngka(produk.tersedia)} tersedia
             </Badge>
-            Tingkat okupansi {workshopSelesai.okupansi}%
+            <span>{formatAngka(produk.habis)} habis</span>
           </span>
         }
       />
       <MetricCard
-        label="Estimasi Omzet UMKM"
-        value={estimasiOmzet.nilai}
-        valueClassName="text-primary"
-        icon={<Banknote />}
+        label="Akun Pengrajin"
+        value={formatAngka(pengrajin.total)}
+        icon={<Users />}
         iconTone="tertiary"
         footer={
           <span className="flex flex-wrap items-center gap-2">
-            <Badge tone="secondary" icon={<ArrowUp className="size-3" aria-hidden />}>
-              +{estimasiOmzet.pertumbuhan}% MoM
+            <Badge tone="secondary" dot>
+              {formatAngka(pengrajin.aktif)} aktif
             </Badge>
-            {estimasiOmzet.keterangan}
+            <span>{formatAngka(pengrajin.menunggu)} menunggu</span>
           </span>
         }
       />
       <MetricCard
-        label="Konversi Klik WhatsApp"
-        value={`${formatAngka(konversiWhatsapp.nilai)} Leads`}
+        label="Klik WhatsApp"
+        value={formatAngka(whatsapp.totalKlik)}
         icon={<MessageSquareText />}
         iconTone="neutral"
         footer={
           <span className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 font-semibold text-secondary">
-              <MousePointerClick className="size-3.5" aria-hidden />
-              {konversiWhatsapp.perHari} klik/hari
-            </span>
-            {konversiWhatsapp.keterangan}
+            {pertumbuhan !== null ? (
+              <Badge
+                tone={pertumbuhan < 0 ? "error" : "secondary"}
+                icon={pertumbuhan < 0 ? <TrendingDown className="size-3" aria-hidden /> : <TrendingUp className="size-3" aria-hidden />}
+              >
+                {pertumbuhan > 0 ? `+${pertumbuhan}%` : `${pertumbuhan}%`}
+              </Badge>
+            ) : (
+              <Badge tone="neutral">Periode aktif</Badge>
+            )}
+            <span>{whatsapp.rataHarian} klik/hari</span>
           </span>
         }
       />

@@ -90,7 +90,7 @@ export function NarrativeSection({ value, onChange }: NarrativeSectionProps) {
         <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <span>
           <strong className="font-semibold text-on-surface">Saran Kuratorial:</strong> Tuliskan bagaimana teknik pembakaran (bisque &amp;
-          glirir) serta kehangatan interaksi langsung di studio Anda menarik wisatawan dan pembeli kolektor.
+          glasir) serta kehangatan interaksi langsung di studio Anda menarik wisatawan dan pembeli kolektor.
         </span>
       </p>
     </FormSection>

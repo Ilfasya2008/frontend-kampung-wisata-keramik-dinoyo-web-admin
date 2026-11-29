@@ -5,6 +5,7 @@ import { forbidden, redirect } from "next/navigation";
 import { CACHE_PROFILES, type CacheProfile } from "@/constants/cacheProfiles";
 import { authFetch, getSessionToken } from "@/lib/dal";
 import type {
+  AktivitasAudit,
   Akun,
   ApiResponse,
   BerandaData,
@@ -93,12 +94,12 @@ export async function getProdukList() {
 }
 
 export async function getAkunList() {
-  const { data, meta } = await getJson<ApiResponse<Akun[], { ringkasan: RingkasanAkun }>>("/akun", CACHE_TAGS.akun);
-  return { data, ringkasan: meta.ringkasan };
+  const { data, meta } = await getJson<ApiResponse<Akun[], { ringkasan: RingkasanAkun; riwayat?: AktivitasAudit[] }>>("/akun", CACHE_TAGS.akun);
+  return { data, ringkasan: meta.ringkasan, riwayat: meta.riwayat ?? [] };
 }
 
-export async function getLaporan() {
-  const { data } = await getJson<ApiResponse<LaporanData>>("/laporan", CACHE_TAGS.laporan, "laporan");
+export async function getLaporan(periode: PeriodeLaporan = 30) {
+  const { data } = await getJson<ApiResponse<LaporanData>>(`/laporan?periode=${periode}`, CACHE_TAGS.laporan, "laporan");
   return data;
 }
 

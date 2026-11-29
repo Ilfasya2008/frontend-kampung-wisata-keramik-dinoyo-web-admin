@@ -15,13 +15,15 @@ import { FreshOnNavigate } from "@/components/layout/FreshOnNavigate";
 
 export const metadata: Metadata = { title: "Kelola Toko & Pengrajin" };
 
-export default async function KelolaTokoPage() {
+export default async function KelolaTokoPage({ searchParams }: PageProps<"/toko">) {
   const user = await requirePermission("toko:read");
   if (user.role === "pengrajin") {
     const slug = user.tokoSlugs[0];
     redirect(slug ? `/toko/${encodeURIComponent(slug)}` : "/beranda");
   }
-  const { data, ringkasan } = await getTokoList();
+  const [{ data, ringkasan }, params] = await Promise.all([getTokoList(), searchParams]);
+  const rawStatus = typeof params.status === "string" ? params.status : undefined;
+  const initialStatus = rawStatus === "terverifikasi" || rawStatus === "menunggu" || rawStatus === "nonaktif" ? rawStatus : undefined;
 
   return (
     <FreshOnNavigate>
@@ -48,7 +50,7 @@ export default async function KelolaTokoPage() {
           </>
         }
       />
-      <TokoManager initialToko={data} ringkasan={ringkasan} />
+      <TokoManager initialToko={data} ringkasan={ringkasan} initialStatus={initialStatus} />
       {/* Peta sebaran gerai per lorong + standar verifikasi paguyuban. */}
       <div className="flex flex-col gap-6">
         <LorongDistributionCard toko={data} />

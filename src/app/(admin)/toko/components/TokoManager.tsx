@@ -20,10 +20,18 @@ const INITIAL_FILTERS: TokoFilters = { keyword: "", lokasi: "", kategori: "", st
  * Parent untuk halaman Kelola Toko: menyimpan state filter, pilihan baris,
  * dan daftar toko; lalu meneruskannya ke FilterBar & Table lewat props.
  */
-export function TokoManager({ initialToko, ringkasan }: { initialToko: Toko[]; ringkasan: RingkasanToko }) {
+export function TokoManager({
+  initialToko,
+  ringkasan,
+  initialStatus,
+}: {
+  initialToko: Toko[];
+  ringkasan: RingkasanToko;
+  initialStatus?: StatusToko | "semua";
+}) {
   const { showToast } = useToast();
   const [tokoList, setTokoList] = useState(initialToko);
-  const [filters, setFilters] = useState<TokoFilters>(INITIAL_FILTERS);
+  const [filters, setFilters] = useState<TokoFilters>({ ...INITIAL_FILTERS, ...(initialStatus ? { status: initialStatus } : {}) });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<Toko | null>(null);
   const [isDeleting, setDeleting] = useState(false);

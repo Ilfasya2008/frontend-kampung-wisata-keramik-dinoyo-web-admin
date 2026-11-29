@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, Check, UserPlus, X } from "lucide-react";
+import { Check, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/FormField";
-import { PORTAL_PUBLIK_URL } from "@/constants/navigation";
 import { useToast } from "@/context/ToastContext";
 import { register, uploadRegistrationKtp } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
@@ -91,6 +90,14 @@ const STRENGTH = [
   { label: "Sangat kuat", bar: "bg-secondary w-full" },
 ] as const;
 
+function validateKtpFile(file: File | null): string | undefined {
+  if (!file) return "Unggah foto KTP.";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return "Foto KTP harus JPG, PNG, atau WebP.";
+  if (file.size === 0) return "Foto KTP tidak boleh kosong.";
+  if (file.size > 2 * 1024 * 1024) return "Foto KTP maksimal 2 MB.";
+  return undefined;
+}
+
 function validateAll(values: RegisterValues, setuju: boolean, ktpFile: File | null): FormErrors {
   const errors: FormErrors = {};
   for (const field of Object.keys(VALIDATORS) as FieldName[]) {
@@ -98,7 +105,8 @@ function validateAll(values: RegisterValues, setuju: boolean, ktpFile: File | nu
     const message = VALIDATORS[field](values[field], values);
     if (message) errors[field] = message;
   }
-  if (!ktpFile) errors.fotoKtp = "Unggah foto KTP.";
+  const ktpError = validateKtpFile(ktpFile);
+  if (ktpError) errors.fotoKtp = ktpError;
   if (!setuju) errors.setuju = "Centang persetujuan untuk melanjutkan.";
   return errors;
 }
@@ -110,7 +118,7 @@ function FormGroup({ title, description, children }: { title: string; descriptio
         <span className="block text-overline text-primary">{title}</span>
         <span className="mt-1 block text-xs leading-4 text-on-surface-variant">{description}</span>
       </legend>
-      <div className="grid gap-5 sm:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">{children}</div>
     </fieldset>
   );
 }
@@ -128,6 +136,7 @@ export function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setSubmitting] = useState(false);
   const [ktpFile, setKtpFile] = useState<File | null>(null);
+  const ktpUploadRef = useRef<{ file: File; token: string } | null>(null);
 
   const setFieldError = (field: FieldName, message: string | undefined) =>
     setErrors((current) => (current[field] === message ? current : { ...current, [field]: message }));
@@ -193,8 +202,13 @@ export function RegisterForm() {
     setSubmitting(true);
     try {
       if (!ktpFile) { setErrors({ fotoKtp: "Unggah foto KTP." }); setSubmitting(false); return; }
-      const upload = await uploadRegistrationKtp(ktpFile);
-      if (!upload.ok) { setErrors({ form: upload.message }); setSubmitting(false); return; }
+      let ktpToken = ktpUploadRef.current?.file === ktpFile ? ktpUploadRef.current.token : null;
+      if (!ktpToken) {
+        const upload = await uploadRegistrationKtp(ktpFile);
+        if (!upload.ok) { setErrors({ form: upload.message }); setSubmitting(false); return; }
+        ktpToken = upload.token;
+        ktpUploadRef.current = { file: ktpFile, token: ktpToken };
+      }
       const result = await register({
         nama: values.nama.trim(),
         umur: Number(values.umur),
@@ -206,11 +220,19 @@ export function RegisterForm() {
         username: values.username.trim(),
         email: values.email.trim(),
         password: values.password,
-        ktpUploadToken: upload.token,
+        ktpUploadToken: ktpToken,
       });
       if (!result.ok) {
-        const hasFieldErrors = Object.keys(result.fieldErrors).length > 0;
-        setErrors({ ...result.fieldErrors, form: hasFieldErrors ? undefined : result.message });
+        const { ktpUploadToken: ktpTokenError, ...otherFieldErrors } = result.fieldErrors;
+        if (ktpTokenError || /ktp/i.test(result.message)) {
+          ktpUploadRef.current = null;
+        }
+        const mappedErrors: FormErrors = {
+          ...otherFieldErrors,
+          ...(ktpTokenError ? { fotoKtp: ktpTokenError } : {}),
+        };
+        const hasFieldErrors = Object.keys(mappedErrors).length > 0;
+        setErrors({ ...mappedErrors, form: hasFieldErrors ? undefined : result.message });
         if (hasFieldErrors) focusFirstError();
         setSubmitting(false);
         return;
@@ -225,13 +247,13 @@ export function RegisterForm() {
   const strength = passwordStrength(values.password);
 
   return (
-    <div className="w-full max-w-2xl rounded-3xl bg-surface-lowest p-5 shadow-float sm:p-10">
+    <div className="w-full min-w-0 max-w-2xl rounded-3xl bg-surface-lowest p-5 shadow-float sm:p-10">
       <h2 className="font-serif text-2xl leading-8 font-bold text-on-surface lg:text-3xl lg:leading-10">Daftar Akun Pengrajin</h2>
       <p className="mt-2 text-sm leading-[22px] text-on-surface-variant sm:text-base sm:leading-6">
         Lengkapi data di bawah ini. Akun bisa dipakai setelah diverifikasi admin paguyuban.
       </p>
 
-      <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 flex flex-col gap-8">
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 flex min-w-0 flex-col gap-8">
         {errors.form && (
           <p role="alert" className="rounded-xl bg-error-container px-4 py-3 text-sm font-semibold text-error">
             {errors.form}
@@ -246,23 +268,24 @@ export function RegisterForm() {
             placeholder="cth. Siti Aminah"
             containerClassName="sm:col-span-2"
           />
-          <label className="flex flex-col gap-2 sm:col-span-2">
-            <span className="text-sm font-semibold text-on-surface">Foto KTP</span>
+          <label className="flex min-w-0 flex-col gap-2 sm:col-span-2">
+            <span className="text-xs leading-4 font-semibold text-on-surface">
+              Foto KTP
+              <span className="ml-1 text-primary">*</span>
+            </span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               required
               aria-invalid={Boolean(errors.fotoKtp)}
               aria-describedby={errors.fotoKtp ? "foto-ktp-error" : "foto-ktp-help"}
-              className="rounded-xl border border-outline bg-surface-lowest p-3 text-sm"
+              className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-outline bg-surface-lowest p-3 text-sm"
               onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                 setKtpFile(file); setFieldError("fotoKtp", undefined);
-                 if (file.type && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) setFieldError("fotoKtp", "Foto KTP harus JPG, PNG, atau WebP.");
-                 else if (file.size > 2 * 1024 * 1024) setFieldError("fotoKtp", "Foto KTP maksimal 2 MB.");
-                 else if (file.size) setFieldError("fotoKtp", undefined);
-               }}
+                const file = event.target.files?.[0] ?? null;
+                ktpUploadRef.current = null;
+                setKtpFile(file);
+                setFieldError("fotoKtp", file ? validateKtpFile(file) : touched.fotoKtp ? "Unggah foto KTP." : undefined);
+              }}
             />
             <span id={errors.fotoKtp ? "foto-ktp-error" : "foto-ktp-help"} className={errors.fotoKtp ? "text-sm text-error" : "text-xs text-on-surface-variant"}>{errors.fotoKtp ?? "Dokumen verifikasi identitas (hanya dapat diakses oleh admin). JPG, PNG, atau WebP; maksimal 2 MB."}</span>
           </label>

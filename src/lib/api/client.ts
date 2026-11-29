@@ -13,6 +13,8 @@ import {
   updateAkunStatus,
   updateToko,
   uploadFotoProduk,
+  uploadGaleriToko,
+  deleteGaleriToko,
   uploadMediaToko,
 } from "@/lib/actions/api";
 import type { MediaToko, ProdukFormValues, StatusAkun, TokoFormValues } from "@/types";
@@ -38,6 +40,12 @@ export const tokoApi = {
     formData.append("berkas", file);
     return unwrap(uploadMediaToko(slug, jenis, formData));
   },
+  uploadGaleri: (slug: string, file: File) => {
+    const formData = new FormData();
+    formData.append("berkas", file);
+    return unwrap(uploadGaleriToko(slug, formData));
+  },
+  deleteGaleri: (slug: string, gambarId: number) => unwrap(deleteGaleriToko(slug, gambarId)),
   remove: (slug: string) => unwrap(removeToko(slug)),
   putuskanPengajuan: (slug: string, keputusan: "verifikasi" | "tolak") => unwrap(putuskanPengajuan(slug, keputusan)),
 };

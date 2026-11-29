@@ -2,7 +2,7 @@ import { Award, CircleCheck, CirclePause, Hourglass, Medal } from "lucide-react"
 import type { ReactNode } from "react";
 import type { BadgeTone } from "@/components/ui/Badge";
 import type { BadgeToko, StatusToko } from "@/types";
-import { WILAYAH_LORONG } from "./form/formConfig";
+import { KATEGORI_SPESIALISASI, WILAYAH_LORONG } from "./form/formConfig";
 
 /** Pemetaan status/spesialisasi toko ke warna & ikon badge — dipakai tabel dan kartu mobile. */
 export const STATUS_TOKO: Record<StatusToko, { label: string; tone: BadgeTone; icon: ReactNode }> = {
@@ -13,7 +13,15 @@ export const STATUS_TOKO: Record<StatusToko, { label: string; tone: BadgeTone; i
 
 const SPESIALISASI_TONE: Record<string, BadgeTone> = {
   "Semi-Porselen": "secondary",
+  Gerabah: "tertiary",
+  "Galeri Suvenir": "surface",
+  "Workshop Edukasi": "secondary",
+  "Keramik Hias": "primary",
+  "Porselen Halus": "primary",
   "Gerabah Alami": "tertiary",
+  "Guci & Hiasan": "primary",
+  "Tableware Kafe": "primary",
+  "Edukasi Workshop": "secondary",
   "Custom & Art": "primary",
 };
 
@@ -38,8 +46,5 @@ export const LOKASI_OPTIONS = [
 
 export const KATEGORI_OPTIONS = [
   { value: "", label: "Semua Kategori Produk" },
-  { value: "Semi-Porselen", label: "Semi-Porselen" },
-  { value: "Gerabah Alami", label: "Gerabah Alami" },
-  { value: "Galeri Suvenir", label: "Galeri Suvenir" },
-  { value: "Custom & Art", label: "Custom & Art" },
+  ...KATEGORI_SPESIALISASI.map((kategori) => ({ value: kategori, label: kategori })),
 ];

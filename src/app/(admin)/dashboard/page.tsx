@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AKTIVITAS_TERBARU } from "@/data/aktivitas";
 import { getDashboard } from "@/lib/api/server";
 import { requirePermission } from "@/lib/dal";
 import { DashboardGreeting } from "./components/DashboardGreeting";
@@ -18,7 +17,7 @@ export const metadata: Metadata = { title: "Dashboard" };
  */
 export default async function DashboardPage() {
   await requirePermission("dashboard:read");
-  const { admin, tanggal, statistik, verifikasi, whatsapp } = await getDashboard();
+  const { admin, tanggal, statistik, verifikasi, whatsapp, aktivitas } = await getDashboard();
 
   return (
     <FreshOnNavigate>
@@ -29,6 +28,7 @@ export default async function DashboardPage() {
         <VerificationPanel
           className="xl:col-span-7"
           pengajuan={verifikasi.pengajuan}
+          tokoMenunggu={verifikasi.tokoMenunggu ?? 0}
           terakhirDisetujui={verifikasi.terakhirDisetujui}
           totalPendaftar={verifikasi.totalPendaftarTahunIni}
         />
@@ -36,8 +36,8 @@ export default async function DashboardPage() {
           <WhatsappTrafficCard whatsapp={whatsapp} />
         </div>
       </div>
-      {/* Linimasa aktivitas terbaru */}
-      <RecentActivityCard aktivitas={AKTIVITAS_TERBARU} />
+      {/* Linimasa aktivitas terbaru dari tabel audit_log */}
+      <RecentActivityCard aktivitas={aktivitas} />
       <QuickActions />
     </FreshOnNavigate>
   );

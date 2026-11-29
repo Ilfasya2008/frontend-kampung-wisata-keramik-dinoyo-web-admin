@@ -113,6 +113,26 @@ export async function uploadMediaToko(slug: string, jenis: MediaToko, formData: 
   return call<ApiResponse<Toko>>(`/toko/${seg(slug)}/${jenis}`, { method: "PUT", payload: file, contentType: file.type });
 }
 
+export async function uploadGaleriToko(slug: string, formData: FormData) {
+  const denied = await authorize("toko:update");
+  if (denied) return denied;
+  if (!isValidSlug(slug) || !(formData instanceof FormData)) return fail(400, "Permintaan unggah tidak valid.");
+
+  const file = formData.get("berkas");
+  if (!(file instanceof File)) return fail(400, "Pilih gambar yang akan diunggah.");
+  const error = validateFoto(file);
+  if (error) return fail(422, error);
+
+  return call<ApiResponse<Toko>>(`/toko/${seg(slug)}/galeri`, { method: "POST", payload: file, contentType: file.type });
+}
+
+export async function deleteGaleriToko(slug: string, gambarId: number) {
+  const denied = await authorize("toko:update");
+  if (denied) return denied;
+  if (!isValidSlug(slug) || !isPositiveInt(gambarId)) return fail(400, "Permintaan hapus foto tidak valid.");
+  return call<ApiResponse<Toko>>(`/toko/${seg(slug)}/galeri/${seg(String(gambarId))}`, { method: "DELETE" });
+}
+
 export async function removeToko(slug: string) {
   const denied = await authorize("toko:delete");
   if (denied) return denied;
@@ -149,7 +169,7 @@ export async function unggahKtpKoreksi(slug: string, file: File) {
 }
 
 export async function setProdukPublic(id: number, aktifPublik: boolean): Promise<ActionResult<Produk>> {
-  const denied = await authorize("produk:create");
+  const denied = await authorize("produk:update");
   if (denied) return denied;
   if (!isPositiveInt(id) || typeof aktifPublik !== "boolean") return fail(400, "Visibilitas produk tidak valid.");
   const result = await call<ApiResponse<Produk>>(`/produk/${seg(String(id))}/public`, { method: "PATCH", payload: { aktifPublik } });
@@ -165,14 +185,14 @@ export async function createProduk(values: ProdukFormValues) {
 
 /** Foto produk → Express → Vercel Blob (validasi sama dengan foto sampul toko). */
 export async function updateProduk(id: number, values: Partial<ProdukFormValues>) {
-  const denied = await authorize("produk:create");
+  const denied = await authorize("produk:update");
   if (denied) return denied;
   if (!isPositiveInt(id) || !isPlainObject(values)) return fail(400, "Data produk tidak valid.");
   return call<ApiResponse<Produk>>("/produk/" + seg(String(id)), { method: "PATCH", payload: values });
 }
 
 export async function uploadFotoProduk(id: number, formData: FormData) {
-  const denied = await authorize("produk:create");
+  const denied = await authorize("produk:update");
   if (denied) return denied;
   if (!isPositiveInt(id) || !(formData instanceof FormData)) return fail(400, "Permintaan unggah tidak valid.");
 

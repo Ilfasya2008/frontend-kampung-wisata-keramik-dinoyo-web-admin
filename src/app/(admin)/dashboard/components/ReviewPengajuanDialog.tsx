@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Check, Hammer, Hourglass, MapPin, UserRound, X } from "lucide-react";
+import { CalendarClock, Check, Hammer, Hourglass, MapPin, RefreshCw, UserRound, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
@@ -26,7 +26,19 @@ interface ReviewPengajuanDialogProps {
 
 /** Detail berkas pengajuan sebelum admin memutuskan — menggantikan toast "Membuka berkas…". */
 export function ReviewPengajuanDialog({ item, kedaluwarsa, sisaWaktu, isBusy, onClose, onDecision, onCorrection }: ReviewPengajuanDialogProps) {
+  const currentSlug = item?.slug ?? null;
+  const [prevSlug, setPrevSlug] = useState<string | null>(currentSlug);
   const [alasan, setAlasan] = useState("");
+  const [ktpError, setKtpError] = useState(false);
+  const [ktpRetry, setKtpRetry] = useState(0);
+
+  if (prevSlug !== currentSlug) {
+    setPrevSlug(currentSlug);
+    setAlasan("");
+    setKtpError(false);
+    setKtpRetry(0);
+  }
+
   return (
     <Modal open={item !== null} onClose={onClose} labelledBy={TITLE_ID} className="max-w-xl">
       {item && (
@@ -69,9 +81,35 @@ export function ReviewPengajuanDialog({ item, kedaluwarsa, sisaWaktu, isBusy, on
             {item.hasFotoKtp && (
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-on-surface">Foto KTP</h3>
-                <div className="relative aspect-[1.6/1] w-full overflow-hidden rounded-xl bg-surface-low">
-                  <img src={`/api/pengajuan/${encodeURIComponent(item.slug)}/foto-ktp`} alt={`KTP ${item.pengrajin}`} className="size-full object-contain" />
-                </div>
+                {ktpError ? (
+                  <div role="alert" className="flex flex-col items-center justify-center gap-2.5 rounded-xl bg-surface-low p-6 text-center">
+                    <p className="text-xs text-on-surface-variant">Foto KTP gagal dimuat atau tidak lagi tersedia.</p>
+                    <Button
+                      variant="tonal"
+                      size="sm"
+                      onClick={() => {
+                        setKtpRetry((n) => n + 1);
+                        setKtpError(false);
+                      }}
+                    >
+                      <RefreshCw className="size-3.5" aria-hidden />
+                      Coba Lagi
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="relative aspect-[1.6/1] w-full overflow-hidden rounded-xl bg-surface-low">
+                    <Image
+                      key={ktpRetry}
+                      unoptimized
+                      src={`/api/pengajuan/${encodeURIComponent(item.slug)}/foto-ktp?v=${ktpRetry}`}
+                      alt={`KTP ${item.pengrajin}`}
+                      fill
+                      sizes="(min-width: 640px) 512px, 100vw"
+                      className="object-contain"
+                      onError={() => setKtpError(true)}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

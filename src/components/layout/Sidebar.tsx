@@ -57,7 +57,9 @@ export function Sidebar() {
           </button>
         </div>
 
-        <p className="px-7 pt-2 pb-4 text-overline text-on-surface-variant">Menu Administrasi</p>
+        <p className="px-7 pt-2 pb-4 text-overline text-on-surface-variant">
+          {user.role === "pengrajin" ? "MENU PENGRAJIN" : "MENU ADMINISTRASI"}
+        </p>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto pb-4">
           <SidebarNav onNavigate={closeSidebar} />

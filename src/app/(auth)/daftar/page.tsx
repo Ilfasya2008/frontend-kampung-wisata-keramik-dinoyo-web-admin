@@ -19,9 +19,9 @@ export default function DaftarPage() {
   // Panel brand yang sama dengan halaman login (kiri) + formulir (kanan).
   // Formulir lebih panjang, jadi kolomnya diberi porsi lebih lebar (5 : 7) di layar besar.
   return (
-    <div className="grid min-h-dvh w-full bg-surface lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="grid min-h-dvh w-full max-w-full grid-cols-[minmax(0,1fr)] overflow-x-hidden bg-surface lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <LoginBrandPanel />
-      <section className="flex items-center justify-center px-4 py-8 sm:px-10 sm:py-10 lg:p-12 xl:px-20">
+      <section className="flex min-w-0 items-center justify-center px-4 py-8 sm:px-10 sm:py-10 lg:p-12 xl:px-20">
         <FreshOnNavigate>
           <RegisterForm />
         </FreshOnNavigate>

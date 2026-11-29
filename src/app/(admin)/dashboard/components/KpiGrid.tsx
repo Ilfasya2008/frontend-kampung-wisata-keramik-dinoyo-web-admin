@@ -20,7 +20,7 @@ const KPI_CONFIG: KpiConfig[] = [
   { key: "toko", label: "Toko Terdaftar", icon: Store, tone: "primary", badgeTone: "secondary", glow: "bg-primary-fixed/40", badgeIcon: <ArrowUp className="size-3" aria-hidden />, dotNote: true },
   { key: "produk", label: "Katalog Produk", icon: Sprout, tone: "secondary", badgeTone: "neutral", glow: "bg-secondary-container/50" },
   { key: "pengrajin", label: "Akun Pengrajin", icon: UserCheck, tone: "tertiary", badgeTone: "neutral", glow: "bg-tertiary-container/50" },
-  { key: "reservasi", label: "Trafik WhatsApp", icon: MessageSquareText, tone: "secondary", badgeTone: "primary", glow: "bg-secondary/15" },
+  { key: "whatsapp", label: "Trafik WhatsApp", icon: MessageSquareText, tone: "secondary", badgeTone: "primary", glow: "bg-secondary/15" },
 ];
 
 /** Empat kartu KPI ("bento") di bawah sapaan dashboard. */

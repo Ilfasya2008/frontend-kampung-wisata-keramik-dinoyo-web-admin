@@ -1,6 +1,7 @@
 "use client";
 
-import { Store } from "lucide-react";
+import { RefreshCw, Store } from "lucide-react";
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +31,8 @@ export function AkunStatusDialog({ akun, isSaving, onSave, onClose }: AkunStatus
 
 function StatusForm({ akun, isSaving, onSave, onClose }: Omit<AkunStatusDialogProps, "akun"> & { akun: Akun }) {
   const [status, setStatus] = useState<StatusAkun>(akun.status);
+  const [ktpError, setKtpError] = useState(false);
+  const [ktpRetry, setKtpRetry] = useState(0);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,8 +48,44 @@ function StatusForm({ akun, isSaving, onSave, onClose }: Omit<AkunStatusDialogPr
             Ubah Status Akun
           </h2>
           <p className="truncate text-sm text-on-surface-variant">{akun.nama}</p>
+          <p className="truncate text-xs text-on-surface-variant">NIK: {akun.nik}</p>
         </div>
       </div>
+
+      {akun.hasFotoKtp && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-xs font-semibold text-on-surface">Foto KTP Pendaftar</h3>
+          {ktpError ? (
+            <div role="alert" className="flex flex-col items-center justify-center gap-2.5 rounded-xl bg-surface-low p-6 text-center">
+              <p className="text-xs text-on-surface-variant">Foto KTP gagal dimuat atau tidak lagi tersedia.</p>
+              <Button
+                variant="tonal"
+                size="sm"
+                onClick={() => {
+                  setKtpRetry((n) => n + 1);
+                  setKtpError(false);
+                }}
+              >
+                <RefreshCw className="size-3.5" aria-hidden />
+                Coba Lagi
+              </Button>
+            </div>
+          ) : (
+            <div className="relative aspect-[1.6/1] w-full overflow-hidden rounded-xl bg-surface-low">
+              <Image
+                key={ktpRetry}
+                unoptimized
+                src={`/api/akun/${akun.id}/foto-ktp?v=${ktpRetry}`}
+                alt={`KTP ${akun.nama}`}
+                fill
+                sizes="(min-width: 640px) 448px, 100vw"
+                className="object-contain"
+                onError={() => setKtpError(true)}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-xs font-semibold text-on-surface">Status keaktifan di paguyuban</legend>

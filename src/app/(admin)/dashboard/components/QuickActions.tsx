@@ -1,4 +1,4 @@
-import { ArrowUpRight, CloudUpload, Download, Printer, Sheet, Store, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, ChartSpline, Download, IdCard, Package, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { IconTile, type IconTileTone } from "@/components/ui/IconTile";
 
@@ -12,10 +12,38 @@ interface QuickAction {
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { title: "Kelola Toko Pengrajin", description: "Edit profil UMKM, foto lorong, & titik maps", href: "/toko", icon: Store, tone: "primary", actionIcon: ArrowUpRight },
-  { title: "Upload Katalog Kolektif", description: "Impor batch produk massal format spreadsheet", href: "/produk", icon: CloudUpload, tone: "secondary", actionIcon: ArrowUpRight },
-  { title: "Cetak Buku Direktori", description: "Format siap cetak untuk brosur wisata", href: "/toko", icon: Printer, tone: "tertiary", actionIcon: ArrowUpRight },
-  { title: "Export Data Paguyuban", description: "Unduh rekap kontak & berkas pengrajin", href: "/laporan", icon: Sheet, tone: "neutral", actionIcon: Download },
+  {
+    title: "Kelola Toko Pengrajin",
+    description: "Edit profil UMKM, foto lorong, & titik maps",
+    href: "/toko",
+    icon: Store,
+    tone: "primary",
+    actionIcon: ArrowUpRight,
+  },
+  {
+    title: "Kelola Katalog Produk",
+    description: "Tambah, sunting, dan atur ketersediaan produk keramik",
+    href: "/produk",
+    icon: Package,
+    tone: "secondary",
+    actionIcon: ArrowUpRight,
+  },
+  {
+    title: "Kelola Akun Pengrajin",
+    description: "Tinjau berkas KTP dan status keaktifan anggota",
+    href: "/akun",
+    icon: IdCard,
+    tone: "tertiary",
+    actionIcon: ArrowUpRight,
+  },
+  {
+    title: "Laporan & Ekspor Data",
+    description: "Pantau analitik katalog, trafik WA, dan unduh CSV",
+    href: "/laporan",
+    icon: ChartSpline,
+    tone: "neutral",
+    actionIcon: Download,
+  },
 ];
 
 export function QuickActions() {

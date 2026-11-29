@@ -3,7 +3,16 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [tsconfigPaths(), react()],
+  plugins: [
+    tsconfigPaths(),
+    react(),
+    {
+      name: "server-only-stub",
+      enforce: "pre",
+      resolveId: (id) => (id === "server-only" ? "\0server-only" : null),
+      load: (id) => (id === "\0server-only" ? "export {};" : null),
+    },
+  ],
   test: {
     environment: "jsdom",
     include: ["tests/**/*.test.{ts,tsx}"],

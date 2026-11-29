@@ -1,22 +1,26 @@
 import type { Metadata } from "next";
 import { House } from "lucide-react";
+import { FreshOnNavigate } from "@/components/layout/FreshOnNavigate";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Eyebrow, PageHeader } from "@/components/ui/PageHeader";
 import { getLaporan } from "@/lib/api/server";
 import { requirePermission } from "@/lib/dal";
-import { BestPackagesCard } from "./components/BestPackagesCard";
+import type { PeriodeLaporan } from "@/types";
+import { CategoryDistributionCard } from "./components/CategoryDistributionCard";
 import { DistrictDistributionCard } from "./components/DistrictDistributionCard";
-import { QuickDownloadsCard } from "./components/QuickDownloadsCard";
 import { ReportStats } from "./components/ReportStats";
 import { ReportToolbar } from "./components/ReportToolbar";
-import { VisitTrendChart } from "./components/VisitTrendChart";
-import { FreshOnNavigate } from "@/components/layout/FreshOnNavigate";
+import { TopWhatsappShopsCard, VisitTrendChart } from "./components/VisitTrendChart";
 
-export const metadata: Metadata = { title: "Laporan Kunjungan & Reservasi" };
+export const metadata: Metadata = { title: "Laporan Katalog & Trafik WhatsApp" };
 
-export default async function LaporanPage() {
+const PERIODE: PeriodeLaporan[] = [7, 30, 90];
+
+export default async function LaporanPage({ searchParams }: PageProps<"/laporan">) {
   await requirePermission("laporan:read");
-  const laporan = await getLaporan();
+  const raw = Number((await searchParams).periode);
+  const periode = PERIODE.includes(raw as PeriodeLaporan) ? (raw as PeriodeLaporan) : 30;
+  const laporan = await getLaporan(periode);
 
   return (
     <FreshOnNavigate>
@@ -24,33 +28,36 @@ export default async function LaporanPage() {
         <PageHeader
           eyebrow={
             <div className="flex flex-col gap-3">
-              <Breadcrumb items={[{ label: "Beranda", href: "/dashboard", icon: <House /> }, { label: "Laporan & Kunjungan" }]} />
+              <Breadcrumb items={[{ label: "Beranda", href: "/dashboard", icon: <House /> }, { label: "Laporan Katalog & Trafik" }]} />
               <div className="flex flex-wrap items-center gap-3">
                 <Eyebrow tone="secondary" icon={false}>
-                  Statistik Eduwisata &amp; Analitik Paguyuban
+                  Analitik Katalog &amp; Trafik
                 </Eyebrow>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
                   <span className="size-2 animate-pulse rounded-full bg-secondary" aria-hidden />
-                   Data database terbaru
+                  Diperbarui {laporan.diperbaruiPada}
                 </span>
               </div>
             </div>
           }
-           title="Laporan Katalog & Trafik WhatsApp"
-           description="Pantau toko terdaftar, katalog aktif, akun pengrajin, dan kontak WhatsApp Kampung Dinoyo."
+          title="Laporan Katalog & Trafik WhatsApp"
+          description="Pantau toko terdaftar, katalog aktif, akun pengrajin, dan kontak WhatsApp Kampung Dinoyo."
         />
         <ReportToolbar periode={laporan.periode} laporan={laporan} />
       </div>
       <ReportStats ringkasan={laporan.ringkasan} />
-      {/* Kolom utama (tren & riwayat reservasi) + kolom samping 320px (sebaran, paket, unduhan). */}
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-6">
-          <VisitTrendChart tren={laporan.tren} />
+          <VisitTrendChart
+            trenWhatsapp={laporan.trenWhatsapp}
+            periodeLabel={laporan.periodeLabel}
+            totalKlik={laporan.ringkasan.whatsapp.totalKlik}
+          />
+          <TopWhatsappShopsCard toko={laporan.topTokoWhatsapp} />
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-1">
           <DistrictDistributionCard sebaran={laporan.sebaranLorong} />
-          <BestPackagesCard paket={laporan.paketTerlaris} />
-          <QuickDownloadsCard unduhan={laporan.unduhan} className="md:col-span-2 xl:col-span-1" />
+          <CategoryDistributionCard kategori={laporan.sebaranKategori} />
         </div>
       </div>
     </FreshOnNavigate>

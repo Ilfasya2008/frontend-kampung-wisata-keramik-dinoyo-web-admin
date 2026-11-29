@@ -6,39 +6,48 @@ import { useToast } from "@/context/ToastContext";
 import { type SelCsv, unduhCsv } from "@/lib/csv";
 import type { LaporanTokoData } from "@/types";
 
-function barisLaporan(laporan: LaporanTokoData): SelCsv[][] {
+export function barisLaporanToko(laporan: LaporanTokoData): SelCsv[][] {
   return [
-    ["Laporan Kunjungan Toko", laporan.periodeLabel],
-    ["Sumber data", laporan.sumber === "simulasi" ? "Simulasi (pelacakan belum aktif)" : "Pelacakan"],
+    ["Laporan Toko & Klik WhatsApp", laporan.periodeLabel],
+    ["Diperbarui pada", laporan.diperbaruiPada],
     [],
     ["Ringkasan", "Nilai"],
-    ["Total kunjungan", laporan.ringkasan.kunjungan.nilai],
+    ["Total toko saya", laporan.ringkasan.toko.total],
+    ["Toko terverifikasi", laporan.ringkasan.toko.terverifikasi],
+    ["Toko tampil publik", laporan.ringkasan.toko.aktifPublik],
+    ["Total produk katalog", laporan.ringkasan.produk.total],
+    ["Produk tersedia", laporan.ringkasan.produk.tersedia],
+    ["Produk pre-order", laporan.ringkasan.produk.preorder],
+    ["Produk habis", laporan.ringkasan.produk.habis],
+    ["Rata-rata harga produk (Rp)", laporan.ringkasan.produk.rataHarga],
     ["Klik WhatsApp", laporan.ringkasan.klikWhatsapp.nilai],
-    ["Konversi (%)", laporan.ringkasan.klikWhatsapp.konversi],
-    ["Reservasi", laporan.ringkasan.reservasi.nilai],
-    ["Transaksi", laporan.ringkasan.transaksi.nilai],
-    ["Estimasi omzet (Rp)", laporan.ringkasan.transaksi.estimasiOmzet],
+    ["Klik periode sebelumnya", laporan.ringkasan.klikWhatsapp.periodeSebelumnya],
+    ["Pertumbuhan klik (%)", laporan.ringkasan.klikWhatsapp.pertumbuhan ?? "-"],
+    ["Rata-rata klik harian", laporan.ringkasan.klikWhatsapp.rataHarian],
     [],
-    ["Tren", "Kunjungan", "Klik WhatsApp"],
-    ...laporan.tren.map((item) => [item.label, item.kunjungan, item.klikWhatsapp]),
+    ["Rentang Waktu", "Tanggal", "Klik WhatsApp"],
+    ...laporan.tren.map((item) => [item.label, item.tanggal, item.klikWhatsapp]),
     [],
-    ["Toko", "Lokasi", "Kunjungan", "Klik WhatsApp", "Reservasi", "Pertumbuhan (%)"],
-    ...laporan.perToko.map((item) => [item.nama, item.lokasiGang, item.kunjungan, item.klikWhatsapp, item.reservasi, item.pertumbuhan]),
+    ["Toko", "Lokasi", "Status", "Tampil Publik", "Jumlah Produk", "Klik WhatsApp"],
+    ...laporan.perToko.map((item) => [
+      item.nama,
+      item.lokasiGang,
+      item.status,
+      item.aktifPublik ? "Ya" : "Tidak",
+      item.jumlahProduk,
+      item.klikWhatsapp,
+    ]),
     [],
-    ["Produk", "Kategori", "Harga (Rp)", "Dilihat", "Tanya WhatsApp"],
-    ...laporan.produkPopuler.map((item) => [item.nama, item.kategori, item.harga, item.dilihat, item.tanyaWhatsapp]),
-    [],
-    ["ID Reservasi", "Pemesan", "Paket", "Toko", "Tanggal", "Jam", "Nilai (Rp)", "Status"],
-    ...laporan.reservasi.map((item) => [item.id, item.pemesan, item.paket, item.toko, item.tanggal, item.jam, item.nilai, item.status]),
+    ["Kategori Produk", "Jumlah Produk", "Persentase (%)"],
+    ...laporan.sebaranKategori.map((item) => [item.nama, item.jumlahProduk, item.persen]),
   ];
 }
 
-/** Unduh laporan yang sedang ditampilkan sebagai CSV (dibuat di browser, tanpa request tambahan). */
 export function UnduhLaporanButton({ laporan }: { laporan: LaporanTokoData }) {
   const { showToast } = useToast();
 
   const unduh = () => {
-    unduhCsv(`laporan-toko-${laporan.periode}-hari`, barisLaporan(laporan));
+    unduhCsv(`laporan-toko-${laporan.periode}-hari`, barisLaporanToko(laporan));
     showToast("Laporan CSV berhasil diunduh.");
   };
 

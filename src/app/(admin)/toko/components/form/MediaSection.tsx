@@ -4,10 +4,12 @@ import { CircleAlert, CircleCheck, Cloud, ImagePlus, RefreshCw, Upload, X } from
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { FormSection } from "@/components/ui/FormSection";
+import type { TokoGaleriItem } from "@/types";
+import { GalleryField } from "./GalleryField";
 import { FOTO_ACCEPT, FOTO_MAX_BYTES, formatBytes, validateFoto } from "@/lib/validation/upload";
 
 /** Aset bawaan panel bila toko belum mengunggah media sendiri. */
-const DEFAULT_MEDIA = "/images/sampul-galeri.jpg";
+export const DEFAULT_MEDIA = "/images/sampul-galeri.jpg";
 
 export type MediaFiles = { foto: File | null };
 
@@ -19,12 +21,16 @@ interface MediaSectionProps {
   onFileChange: (jenis: "foto", file: File | null) => void;
   /** Error unggah dari server (mis. 415/422/503), ditampilkan di dekat media terkait. */
   uploadErrors?: Partial<Record<"foto", string>>;
+  slug?: string;
+  initialGallery?: TokoGaleriItem[];
+  queuedGallery?: File[];
+  onQueuedGalleryChange?: (files: File[]) => void;
 }
 
 const fileNameOf = (url: string) => decodeURIComponent(url.split("?")[0].split("/").pop() ?? url);
 
 /** Object URL untuk pratinjau lokal; dibersihkan saat berkas berganti agar tidak bocor memori. */
-function usePreview(file: File | null) {
+export function usePreview(file: File | null) {
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => {
     return () => {
@@ -55,7 +61,7 @@ function ErrorText({ message }: { message?: string }) {
  * validasi browser (tipe & ukuran) ditampilkan sebagai pratinjau lokal; pengunggahan ke
  * Vercel Blob dilakukan TokoForm setelah data toko tersimpan.
  */
-export function MediaSection({ saved, files, onFileChange, uploadErrors = {} }: MediaSectionProps) {
+export function MediaSection({ saved, files, onFileChange, uploadErrors = {}, slug, initialGallery = [], queuedGallery = [], onQueuedGalleryChange = () => {} }: MediaSectionProps) {
   const [selectErrors, setSelectErrors] = useState<{ foto?: string }>({});
 
   // useRef ke <input type="file"> tersembunyi — dibuka lewat tombol kustom.
@@ -144,6 +150,8 @@ export function MediaSection({ saved, files, onFileChange, uploadErrors = {} }: 
       <p id="media-hint" className="text-xs leading-[18px] text-on-surface-variant">
         JPG, PNG, atau WebP, maks. {formatBytes(FOTO_MAX_BYTES)}. Format lanskap 16:9 dengan pencahayaan alami studio.
       </p>
+
+      <GalleryField slug={slug} initialGallery={initialGallery} queued={queuedGallery} onQueuedChange={onQueuedGalleryChange} />
     </FormSection>
   );
 }

@@ -13,13 +13,14 @@ function isActive(item: NavItem, pathname: string) {
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { can } = useUserAuth();
+  const { user, can } = useUserAuth();
 
   return (
-    <nav aria-label="Menu administrasi" className="flex flex-col gap-1.5 px-4">
+    <nav aria-label={user?.role === "pengrajin" ? "Menu pengrajin" : "Menu administrasi"} className="flex flex-col gap-1.5 px-4">
       {ADMIN_NAV.filter((item) => can(item.izin)).map((item) => {
         const active = isActive(item, pathname);
         const Icon = item.icon;
+        const label = user?.role === "pengrajin" && item.pengrajinLabel ? item.pengrajinLabel : item.label;
         return (
           <Link
             key={item.href}
@@ -34,7 +35,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             )}
           >
             <Icon className="size-[18px] shrink-0" aria-hidden />
-            <span className="truncate">{item.label}</span>
+            <span className="truncate">{label}</span>
           </Link>
         );
       })}

@@ -13,6 +13,7 @@ export type Permission =
   | "toko:delete"
   | "pengajuan:decide"
   | "produk:read"
+  | "produk:update"
   | "produk:delete"
   | "akun:read"
   | "akun:update"
@@ -40,8 +41,14 @@ export type BadgeToko = "baru" | "unggulan" | "maestro";
 /** Media toko yang diunggah ke Vercel Blob: foto sampul & stempel otentikasi. */
 export type MediaToko = "foto" | "stempel";
 
+export interface TokoGaleriItem {
+  id: number;
+  url: string;
+}
+
 export interface Toko {
   id: number;
+  galeri?: TokoGaleriItem[];
   slug: string;
   nama: string;
   nib: string;
@@ -147,7 +154,7 @@ export interface RingkasanProduk {
   stokTersedia: number;
   preOrder: number;
   habis: number;
-  suhuBakar: string;
+  aktifPublik: number;
 }
 
 /** Body POST /produk (formulir Tambah Produk). */
@@ -173,6 +180,7 @@ export interface Akun {
   nama: string;
   inisial: string;
   nik: string;
+  hasFotoKtp?: boolean;
   email: string;
   toko: string;
   lokasi: string;
@@ -247,9 +255,10 @@ export interface StatistikDashboard {
 export interface DashboardData {
   admin: AdminUser;
   tanggal: string;
-  statistik: Record<"toko" | "produk" | "pengrajin" | "reservasi", StatistikDashboard>;
+  statistik: Record<"toko" | "produk" | "pengrajin" | "whatsapp", StatistikDashboard>;
   verifikasi: {
     pengajuan: PengajuanToko[];
+    tokoMenunggu?: number;
     terakhirDisetujui: { nama: string; catatan: string };
     totalPendaftarTahunIni: number;
   };
@@ -260,33 +269,30 @@ export interface DashboardData {
     gang: { nama: string; klik: number; persen: number; tone: Tone }[];
   };
   kelasAkhirPekan: { judul: string; catatan: string };
+  aktivitas: AktivitasAudit[];
 }
 
+export type PeriodeLaporan = 7 | 30 | 90;
+
 export interface LaporanData {
-  periode: string;
+  periode: PeriodeLaporan;
+  periodeLabel: string;
+  diperbaruiPada: string;
   ringkasan: {
-    totalWisatawan: { nilai: number; pertumbuhan: number; pembanding: string };
-    workshopSelesai: { nilai: number; mendatang: number; okupansi: number };
-    estimasiOmzet: { nilai: string; pertumbuhan: number; keterangan: string };
-    konversiWhatsapp: { nilai: number; perHari: number; keterangan: string };
+    toko: { total: number; terverifikasi: number; menunggu: number; aktifPublik: number };
+    produk: { total: number; tersedia: number; preorder: number; habis: number; aktifPublik: number };
+    pengrajin: { total: number; aktif: number; menunggu: number; ditangguhkan: number };
+    whatsapp: {
+      totalKlik: number;
+      periodeSebelumnya: number;
+      pertumbuhan: number | null;
+      rataHarian: number;
+    };
   };
-  tren: { label: string; sekolah: number; mandiri: number; catatan?: string; parsial?: boolean }[];
-  sebaranLorong: { nama: string; persen: number; detail: string; tone: Tone }[];
-  reservasi: {
-    id: string;
-    pemesan: string;
-    detail: string;
-    paket: string;
-    paketTone: Tone;
-    studio: string;
-    tanggal: string;
-    jam: string;
-  }[];
-  paketTerlaris: {
-    rating: string;
-    daftar: { nama: string; detail: string; tren: "naik" | "stabil" }[];
-  };
-  unduhan: { judul: string; detail: string; jenis: "kas" | "sertifikat" | "rekap" }[];
+  trenWhatsapp: { label: string; tanggal: string; klik: number }[];
+  sebaranLorong: { nama: string; jumlahToko: number; tokoAktif: number; persen: number }[];
+  sebaranKategori: { nama: string; jumlahProduk: number; persen: number }[];
+  topTokoWhatsapp: { slug: string; nama: string; lokasiGang: string; klik: number }[];
 }
 
 /** Baris audit log yang sudah diterjemahkan backend menjadi kalimat (utils/aktivitas.ts). */
@@ -350,48 +356,28 @@ export interface BerandaData {
   };
 }
 
-export type PeriodeLaporan = 7 | 30 | 90;
-
-/** GET /laporan-toko — angka kunjungan masih simulasi (`sumber`), daftar toko & produk asli. */
+/** GET /laporan-toko — metrik katalog & pelacakan klik WhatsApp nyata untuk toko milik pengguna. */
 export interface LaporanTokoData {
-  sumber: "simulasi" | "pelacakan";
+  sumber: "pelacakan";
   periode: PeriodeLaporan;
   periodeLabel: string;
+  diperbaruiPada: string;
   ringkasan: {
-    kunjungan: { nilai: number; pertumbuhan: number; rataHarian: number };
-    klikWhatsapp: { nilai: number; konversi: number };
-    reservasi: { nilai: number; peserta: number };
-    produkDilihat: { nilai: number };
-    transaksi: { nilai: number; estimasiOmzet: number };
-    rating: { nilai: number; ulasan: number };
+    toko: { total: number; terverifikasi: number; aktifPublik: number };
+    produk: { total: number; tersedia: number; preorder: number; habis: number; rataHarga: number };
+    klikWhatsapp: { nilai: number; periodeSebelumnya: number; pertumbuhan: number | null; rataHarian: number };
   };
-  tren: { label: string; kunjungan: number; klikWhatsapp: number }[];
-  jamRamai: { slot: string[]; baris: { hari: string; nilai: number[] }[] };
-  corong: { tahap: string; nilai: number }[];
-  sumberPengunjung: { nama: string; persen: number }[];
-  asalPengunjung: { nama: string; persen: number }[];
-  banding: {
-    konversiToko: number;
-    konversiSentra: number;
-    kunjunganHarianToko: number;
-    kunjunganHarianSentra: number;
-    ratingToko: number;
-    ratingSentra: number;
-  };
-  perToko: { slug: string; nama: string; lokasiGang: string; kunjungan: number; klikWhatsapp: number; reservasi: number; pertumbuhan: number }[];
-  produkPopuler: { id: number; nama: string; foto: string; kategori: string; harga: number; dilihat: number; tanyaWhatsapp: number }[];
-  reservasi: {
-    id: string;
-    pemesan: string;
-    detail: string;
-    paket: string;
-    toko: string;
-    tanggal: string;
-    jam: string;
-    nilai: number;
-    status: "selesai" | "terjadwal" | "menunggu";
+  tren: { label: string; tanggal: string; klikWhatsapp: number }[];
+  perToko: {
+    slug: string;
+    nama: string;
+    lokasiGang: string;
+    status: StatusToko;
+    aktifPublik: boolean;
+    jumlahProduk: number;
+    klikWhatsapp: number;
   }[];
-  ulasan: { nama: string; asal: string; teks: string; rating: number; tanggal: string }[];
+  sebaranKategori: { nama: string; jumlahProduk: number; persen: number }[];
 }
 
 /** GET /produk/harga-pasar — acuan harga per kategori (agregat seluruh sentra). */
@@ -427,31 +413,6 @@ export interface ProfilData {
   keamanan: { skor: number; passwordTerakhir: string | null; pemeriksaan: { label: string; ok: boolean; saran: string }[] };
   aktivitas: AktivitasAudit[];
   sesi: SesiAktif[];
-}
-
-/* Data statis frontend (lihat src/data) — menunggu endpoint audit log di Express. */
-
-export type JenisAktivitas = "toko" | "produk" | "akun" | "verifikasi" | "reservasi";
-
-export interface Aktivitas {
-  id: string;
-  jenis: JenisAktivitas;
-  judul: string;
-  detail: string;
-  pelaku: string;
-  waktu: string;
-}
-
-export type JenisRiwayatAkun = "login" | "gagal" | "status" | "sandi";
-
-export interface RiwayatAkun {
-  id: string;
-  jenis: JenisRiwayatAkun;
-  akun: string;
-  toko: string;
-  keterangan: string;
-  perangkat: string;
-  waktu: string;
 }
 
 /**

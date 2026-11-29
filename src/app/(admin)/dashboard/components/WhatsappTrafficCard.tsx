@@ -14,7 +14,7 @@ const BAR_COLORS = {
 
 /** Kartu trafik klik WhatsApp: grafik batang mingguan (CSS murni) + sebaran per gang. */
 export function WhatsappTrafficCard({ whatsapp }: { whatsapp: DashboardData["whatsapp"] }) {
-  const maxValue = Math.max(...whatsapp.harian.map((day) => day.nilai));
+  const maxValue = Math.max(1, ...whatsapp.harian.map((day) => day.nilai));
 
   return (
     <Card>
@@ -29,13 +29,13 @@ export function WhatsappTrafficCard({ whatsapp }: { whatsapp: DashboardData["wha
           </div>
         </div>
         <Badge tone="secondary" className="px-2.5 py-1 font-bold">
-          +{whatsapp.pertumbuhan}%
+          {whatsapp.pertumbuhan > 0 ? `+${whatsapp.pertumbuhan}%` : `${whatsapp.pertumbuhan}%`}
         </Badge>
       </div>
 
       <div className="flex items-end justify-between gap-3 py-2">
         <p className="font-serif text-[32px] leading-10 font-semibold text-on-surface">{formatRibuan(whatsapp.totalKlik)}</p>
-        <p className="pb-2 text-[11px] font-semibold text-on-surface-variant">Klik kontak bulan ini</p>
+        <p className="pb-2 text-[11px] font-semibold text-on-surface-variant">Klik kontak 7 hari terakhir</p>
       </div>
 
       <figure aria-label="Grafik klik WhatsApp per hari" className="flex flex-col gap-2 pt-2">

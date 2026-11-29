@@ -29,6 +29,7 @@ export function Toggle({ label, description, checked, onChange, tone = "secondar
         id={id}
         type="button"
         role="switch"
+        aria-label={label}
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Check, Coffee, GraduationCap, Minus, Signature, Store, UserRound, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { Calendar, Check, Coffee, GraduationCap, Signature, Sparkles, Store, UserRound, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { FieldShell, TextField } from "@/components/ui/FormField";
 import { FormSection } from "@/components/ui/FormSection";
@@ -12,10 +12,11 @@ import type { UpdateField } from "./TokoForm";
 
 const KATEGORI_ICON: Record<(typeof KATEGORI_SPESIALISASI)[number], LucideIcon> = {
   "Semi-Porselen": Coffee,
-  "Gerabah Alami": Check,
-  "Guci & Hiasan": Minus,
-  "Tableware Kafe": UtensilsCrossed,
-  "Edukasi Workshop": GraduationCap,
+  Gerabah: Check,
+  "Galeri Suvenir": Store,
+  "Workshop Edukasi": GraduationCap,
+  "Keramik Hias": Sparkles,
+  "Porselen Halus": UtensilsCrossed,
 };
 
 interface SectionProps {

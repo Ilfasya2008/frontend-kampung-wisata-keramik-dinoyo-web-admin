@@ -37,6 +37,7 @@ interface ProdukFormProps {
   kategori: string[];
   /** Acuan harga per kategori dari seluruh sentra (GET /produk/harga-pasar). */
   hargaPasar: HargaPasar[];
+  initialTokoSlug?: string;
 }
 
 const TIPS_FOTO = [
@@ -57,13 +58,13 @@ function usePreview(file: File | null) {
  * Formulir Tambah Produk. Alur simpan: data produk → POST /produk (SKU dibuat server),
  * lalu foto (bila dipilih) diunggah ke Vercel Blob. Gagal unggah tidak membatalkan produk.
  */
-export function ProdukForm({ toko, kategori, hargaPasar }: ProdukFormProps) {
+export function ProdukForm({ toko, kategori, hargaPasar, initialTokoSlug }: ProdukFormProps) {
   const router = useRouter();
   const { showToast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [values, setValues] = useState<ProdukFormValues>(() => emptyProdukForm(toko[0]?.slug ?? "", kategori[0] ?? ""));
+  const [values, setValues] = useState<ProdukFormValues>(() => emptyProdukForm(initialTokoSlug ?? toko[0]?.slug ?? "", kategori[0] ?? ""));
   // Validasi langsung: error sebuah kolom baru tampil setelah kolom itu disentuh (blur/dipilih)
   // atau setelah tombol Simpan ditekan — tidak memarahi pengguna sebelum sempat mengetik.
   const [touched, setTouched] = useState<ReadonlySet<keyof ProdukFormValues>>(new Set());
@@ -141,7 +142,7 @@ export function ProdukForm({ toko, kategori, hargaPasar }: ProdukFormProps) {
 
     if (uploadError) showToast(`Produk tersimpan, tetapi foto gagal diunggah: ${uploadError}`, "error");
     else showToast(message ?? "Produk berhasil ditambahkan.");
-    router.push("/produk");
+    router.push(initialTokoSlug ? `/toko/${encodeURIComponent(values.tokoSlug)}` : "/produk");
   };
 
   const tokoTerpilih = toko.find((item) => item.slug === values.tokoSlug);

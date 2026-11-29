@@ -66,7 +66,16 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   cacheLife: CACHE_PROFILES,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+        ],
+      },
+    ];
   },
   images: {
     // Foto sampul toko yang diunggah tersimpan di Vercel Blob. Hanya folder toko/ di host Blob

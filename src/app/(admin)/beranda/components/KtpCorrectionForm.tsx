@@ -1,9 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { unggahKtpKoreksi } from "@/lib/actions/api";
+import { invalidateCache } from "@/lib/actions/cache";
+import { CACHE_TAGS } from "@/lib/api/config";
 
 export function KtpCorrectionForm({ slug, name, reason }: { slug: string; name: string; reason: string }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   return <section className="rounded-2xl border border-tertiary/30 bg-tertiary-container/30 p-5" aria-labelledby={`ktp-correction-${slug}`}>
@@ -16,8 +20,12 @@ export function KtpCorrectionForm({ slug, name, reason }: { slug: string; name: 
       if (!file || !file.size) { setMessage("Pilih foto KTP terlebih dahulu."); return; }
       setBusy(true); setMessage("");
       const result = await unggahKtpKoreksi(slug, file);
+      if (result.ok) {
+        form.reset();
+        await invalidateCache([CACHE_TAGS.beranda, CACHE_TAGS.dashboard]).catch(() => undefined);
+        router.refresh();
+      }
       setBusy(false); setMessage(result.ok ? "KTP berhasil dikirim dan menunggu pemeriksaan admin." : result.message);
-      if (result.ok) form.reset();
     }}>
       <label className="text-sm font-semibold text-on-surface" htmlFor={`ktp-file-${slug}`}>Foto KTP baru (JPG, PNG, WebP; maksimal 2 MB)</label>
       <input id={`ktp-file-${slug}`} name="ktp" type="file" accept="image/jpeg,image/png,image/webp" required disabled={busy} className="rounded-xl border border-outline bg-surface-lowest p-3 text-sm" />

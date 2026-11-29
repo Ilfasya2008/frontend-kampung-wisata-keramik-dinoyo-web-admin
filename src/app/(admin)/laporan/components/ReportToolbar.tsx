@@ -1,15 +1,20 @@
 "use client";
 
 import { CalendarDays, ChevronDown, Download, FileSpreadsheet, FileText, Printer } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { FilterSelect } from "@/components/ui/FilterSelect";
 import { useToast } from "@/context/ToastContext";
 import { type SelCsv, tanggalBerkas, unduhCsv } from "@/lib/csv";
 import { cn } from "@/lib/utils";
-import type { LaporanData } from "@/types";
+import type { LaporanData, PeriodeLaporan } from "@/types";
 
-const PERIODE_OPTIONS = ["Bulan Ini (Oktober 2024)", "September 2024", "Agustus 2024", "Kuartal III 2024"];
+const PERIODE_OPTIONS = [
+  { value: "7", label: "7 Hari Terakhir" },
+  { value: "30", label: "30 Hari Terakhir" },
+  { value: "90", label: "90 Hari Terakhir" },
+];
 
 const EXPORT_FORMATS = [
   { id: "pdf", label: "Simpan sebagai PDF", icon: FileText },
@@ -17,34 +22,57 @@ const EXPORT_FORMATS = [
   { id: "cetak", label: "Cetak Ringkasan", icon: Printer },
 ] as const;
 
-/** Isi CSV: ringkasan, tren kunjungan, sebaran lorong, dan riwayat reservasi yang sedang ditampilkan. */
-function barisLaporan(laporan: LaporanData, periode: string): SelCsv[][] {
+function barisLaporan(laporan: LaporanData): SelCsv[][] {
   const { ringkasan } = laporan;
+  const pertumbuhanLabel =
+    ringkasan.whatsapp.pertumbuhan !== null
+      ? `, pertumbuhan ${ringkasan.whatsapp.pertumbuhan > 0 ? `+${ringkasan.whatsapp.pertumbuhan}` : ringkasan.whatsapp.pertumbuhan}%`
+      : "";
+
   return [
-    ["Laporan Kunjungan & Reservasi", periode],
+    ["Laporan Katalog & Trafik WhatsApp", laporan.periodeLabel],
+    ["Diperbarui pada", laporan.diperbaruiPada],
     [],
-    ["Ringkasan", "Nilai", "Keterangan"],
-    ["Total wisatawan", ringkasan.totalWisatawan.nilai, `${ringkasan.totalWisatawan.pertumbuhan}% ${ringkasan.totalWisatawan.pembanding}`],
-    ["Workshop selesai", ringkasan.workshopSelesai.nilai, `${ringkasan.workshopSelesai.mendatang} mendatang, okupansi ${ringkasan.workshopSelesai.okupansi}%`],
-    ["Estimasi omzet", ringkasan.estimasiOmzet.nilai, ringkasan.estimasiOmzet.keterangan],
-    ["Konversi WhatsApp", ringkasan.konversiWhatsapp.nilai, ringkasan.konversiWhatsapp.keterangan],
+    ["Ringkasan", "Total", "Rincian"],
+    [
+      "Toko Terdaftar",
+      ringkasan.toko.total,
+      `${ringkasan.toko.terverifikasi} terverifikasi, ${ringkasan.toko.menunggu} menunggu, ${ringkasan.toko.aktifPublik} tampil publik`,
+    ],
+    [
+      "Katalog Produk",
+      ringkasan.produk.total,
+      `${ringkasan.produk.tersedia} tersedia, ${ringkasan.produk.preorder} preorder, ${ringkasan.produk.habis} habis, ${ringkasan.produk.aktifPublik} tampil publik`,
+    ],
+    [
+      "Akun Pengrajin",
+      ringkasan.pengrajin.total,
+      `${ringkasan.pengrajin.aktif} aktif, ${ringkasan.pengrajin.menunggu} menunggu, ${ringkasan.pengrajin.ditangguhkan} ditangguhkan`,
+    ],
+    [
+      "Klik WhatsApp",
+      ringkasan.whatsapp.totalKlik,
+      `${ringkasan.whatsapp.rataHarian} klik/hari, periode sebelumnya ${ringkasan.whatsapp.periodeSebelumnya}${pertumbuhanLabel}`,
+    ],
     [],
-    ["Periode", "Rombongan sekolah", "Wisatawan mandiri", "Catatan"],
-    ...laporan.tren.map((t) => [t.label, t.sekolah, t.mandiri, t.catatan ?? ""]),
+    ["Tren Klik WhatsApp", "Rentang Tanggal", "Jumlah Klik"],
+    ...laporan.trenWhatsapp.map((t) => [t.label, t.tanggal, t.klik]),
     [],
-    ["Lorong", "Persentase (%)", "Detail"],
-    ...laporan.sebaranLorong.map((l) => [l.nama, l.persen, l.detail]),
+    ["Lokasi Gang", "Jumlah Toko", "Tampil Publik", "Persentase (%)"],
+    ...laporan.sebaranLorong.map((l) => [l.nama, l.jumlahToko, l.tokoAktif, l.persen]),
     [],
-    ["ID", "Pemesan", "Detail", "Paket", "Studio", "Tanggal", "Jam"],
-    ...laporan.reservasi.map((r) => [r.id, r.pemesan, r.detail, r.paket, r.studio, r.tanggal, r.jam]),
+    ["Kategori Produk", "Jumlah Produk", "Persentase (%)"],
+    ...laporan.sebaranKategori.map((k) => [k.nama, k.jumlahProduk, k.persen]),
+    [],
+    ["Toko Paling Banyak Dihubungi", "Slug", "Lokasi Gang", "Klik WhatsApp"],
+    ...laporan.topTokoWhatsapp.map((t) => [t.nama, t.slug, t.lokasiGang, t.klik]),
   ];
 }
 
-export function ReportToolbar({ periode, laporan }: { periode: string; laporan: LaporanData }) {
+export function ReportToolbar({ periode, laporan }: { periode: PeriodeLaporan; laporan: LaporanData }) {
+  const router = useRouter();
   const { showToast } = useToast();
-  const [selectedPeriode, setSelectedPeriode] = useState(periode);
   const [isMenuOpen, setMenuOpen] = useState(false);
-  // useRef menyimpan referensi wrapper menu untuk deteksi klik di luar menu.
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -66,12 +94,10 @@ export function ReportToolbar({ periode, laporan }: { periode: string; laporan: 
   const handleExport = (format: (typeof EXPORT_FORMATS)[number]["id"]) => {
     setMenuOpen(false);
     if (format === "csv") {
-      unduhCsv(`laporan-kunjungan-${tanggalBerkas()}`, barisLaporan(laporan, selectedPeriode));
+      unduhCsv(`laporan-katalog-${laporan.periode}h-${tanggalBerkas()}`, barisLaporan(laporan));
       showToast("Laporan diunduh sebagai CSV — bisa dibuka di Excel atau Google Sheets.");
       return;
     }
-    // PDF & cetak memakai dialog cetak browser (pilih "Simpan sebagai PDF"). Sidebar, header, dan
-    // tombol aksi disembunyikan lewat varian print: Tailwind sehingga hasilnya rapi.
     if (format === "pdf") showToast('Pilih "Simpan sebagai PDF" pada dialog cetak.', "info");
     setTimeout(() => window.print(), 150);
   };
@@ -81,10 +107,10 @@ export function ReportToolbar({ periode, laporan }: { periode: string; laporan: 
       <FilterSelect
         label="Periode laporan"
         icon={<CalendarDays />}
-        value={selectedPeriode}
-        options={[...new Set([periode, ...PERIODE_OPTIONS])].map((option) => ({ value: option, label: option }))}
-        onChange={setSelectedPeriode}
-        className="w-auto min-w-60 bg-surface-high"
+        value={String(periode)}
+        options={PERIODE_OPTIONS}
+        onChange={(next) => router.push(`/laporan?periode=${next}`)}
+        className="w-auto min-w-52 bg-surface-high"
       />
 
       <div ref={menuRef} className="relative">

@@ -13,7 +13,7 @@ vi.mock("@/lib/dal", () => dal);
 vi.mock("next/navigation", () => nav);
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 
-const { removeProduk, updateAkunStatus, uploadMediaToko } = await import("@/lib/actions/api");
+const { createProduk, removeProduk, setProdukPublic, updateAkunStatus, updateProduk, uploadFotoProduk, uploadMediaToko } = await import("@/lib/actions/api");
 const { ApiError, parseResponse } = await import("@/lib/api/config");
 
 const admin = { id: 1, role: "admin", izin: ["toko:update", "produk:delete", "akun:update"] } as unknown as AdminUser;
@@ -43,6 +43,22 @@ describe("Autentikasi & otorisasi di dalam Server Action", () => {
     dal.getCurrentUser.mockResolvedValue(pengrajin);
     expect(await updateAkunStatus(5, "aktif")).toMatchObject({ ok: false, status: 403 });
     expect(dal.authFetch).not.toHaveBeenCalled();
+  });
+
+  it("memisahkan produk:create dari produk:update untuk mutasi produk", async () => {
+    dal.getCurrentUser.mockResolvedValue({ id: 3, role: "pengrajin", izin: ["produk:create"] } as unknown as AdminUser);
+    expect(await setProdukPublic(1, true)).toMatchObject({ ok: false, status: 403 });
+    expect(await updateProduk(1, { nama: "Guci" })).toMatchObject({ ok: false, status: 403 });
+    expect(await uploadFotoProduk(1, formWith(png()))).toMatchObject({ ok: false, status: 403 });
+    expect(dal.authFetch).not.toHaveBeenCalled();
+
+    expect(await createProduk({ tokoSlug: "toko-uji" } as never)).toMatchObject({ ok: true });
+
+    dal.getCurrentUser.mockResolvedValue({ id: 4, role: "admin", izin: ["produk:update"] } as unknown as AdminUser);
+    expect(await createProduk({ tokoSlug: "toko-uji" } as never)).toMatchObject({ ok: false, status: 403 });
+    expect(await setProdukPublic(1, true)).toMatchObject({ ok: true });
+    expect(await updateProduk(1, { nama: "Guci" })).toMatchObject({ ok: true });
+    expect(await uploadFotoProduk(1, formWith(png()))).toMatchObject({ ok: true });
   });
 
   it("400 untuk argumen tidak valid", async () => {

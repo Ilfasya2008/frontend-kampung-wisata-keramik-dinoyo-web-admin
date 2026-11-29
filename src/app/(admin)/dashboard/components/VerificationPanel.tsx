@@ -4,6 +4,7 @@ import { ArrowRight, BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/context/ToastContext";
 import { invalidateCache } from "@/lib/actions/cache";
@@ -18,6 +19,7 @@ import { formatSisa, VerificationItem, type Keputusan } from "./VerificationItem
 
 interface VerificationPanelProps {
   pengajuan: PengajuanToko[];
+  tokoMenunggu?: number;
   terakhirDisetujui: { nama: string; catatan: string };
   totalPendaftar: number;
   className?: string;
@@ -27,7 +29,7 @@ interface VerificationPanelProps {
  * Komponen parent yang memegang state daftar pengajuan. Setiap item (child)
  * menerima data + callback lewat props, lalu parent memperbarui state setelah API sukses.
  */
-export function VerificationPanel({ pengajuan, terakhirDisetujui, totalPendaftar, className }: VerificationPanelProps) {
+export function VerificationPanel({ pengajuan, tokoMenunggu = 0, terakhirDisetujui, totalPendaftar, className }: VerificationPanelProps) {
   const { showToast } = useToast();
   const [items, setItems] = useState(pengajuan);
   const [busySlug, setBusySlug] = useState<string | null>(null);
@@ -105,7 +107,20 @@ export function VerificationPanel({ pengajuan, terakhirDisetujui, totalPendaftar
         ))}
         {items.length === 0 && (
           <li>
-            <EmptyState title="Semua pengajuan sudah ditinjau" description="Tidak ada toko yang menunggu verifikasi saat ini." />
+            {tokoMenunggu > 0 ? (
+              <EmptyState
+                title="Semua pengajuan langsung sudah ditinjau"
+                description={`${tokoMenunggu} toko berstatus Menunggu Review di Kelola Toko`}
+                action={
+                  <ButtonLink href="/toko?status=menunggu" variant="tonal" size="sm">
+                    Tinjau Toko Menunggu
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </ButtonLink>
+                }
+              />
+            ) : (
+              <EmptyState title="Semua pengajuan sudah ditinjau" description="Tidak ada toko yang menunggu verifikasi saat ini." />
+            )}
           </li>
         )}
 

@@ -5,6 +5,7 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { cn } from "@/lib/utils";
 import type { LaporanData, Tone } from "@/types";
 
+const TONES: Tone[] = ["primary", "secondary", "tertiary", "neutral"];
 const PERSEN_COLOR: Partial<Record<Tone, string>> = {
   primary: "text-primary",
   secondary: "text-secondary",
@@ -17,22 +18,30 @@ export function DistrictDistributionCard({ sebaran }: { sebaran: LaporanData["se
       <SectionTitle
         variant="sans"
         icon={<MapIcon className="mt-1 size-5 shrink-0 text-on-surface-variant" aria-hidden />}
-        title="Sebaran Lorong Sentra"
-        aside={<span className="text-[11px] font-semibold text-on-surface-variant">Oktober 2024</span>}
+        title="Sebaran Lokasi Toko"
+        description="Distribusi gerai pengrajin terdaftar berdasarkan lokasi gang."
       />
-      <p className="mt-3 text-xs leading-[18px] text-on-surface-variant">Konsentrasi kunjungan wisatawan di 4 zona utama sentra keramik Dinoyo.</p>
-      <ul className="mt-5 flex flex-col gap-5">
-        {sebaran.map((lorong) => (
-          <li key={lorong.nama} className="flex flex-col gap-2">
-            <div className="flex items-start justify-between gap-3 text-xs font-semibold">
-              <span className="text-on-surface">{lorong.nama}</span>
-              <span className={cn("shrink-0", PERSEN_COLOR[lorong.tone] ?? "text-on-surface")}>{lorong.persen}%</span>
-            </div>
-            <ProgressBar value={lorong.persen} tone={lorong.tone} label={`Persentase kunjungan ${lorong.nama}`} />
-            <p className="text-[11px] text-on-surface-variant">{lorong.detail}</p>
-          </li>
-        ))}
-      </ul>
+      {sebaran.length === 0 ? (
+        <p className="mt-5 rounded-xl bg-surface-low p-4 text-xs text-on-surface-variant">Belum ada data lokasi toko terdaftar.</p>
+      ) : (
+        <ul className="mt-5 flex flex-col gap-5">
+          {sebaran.map((lorong, index) => {
+            const tone = TONES[index % TONES.length];
+            return (
+              <li key={lorong.nama} className="flex flex-col gap-2">
+                <div className="flex items-start justify-between gap-3 text-xs font-semibold">
+                  <span className="text-on-surface">{lorong.nama}</span>
+                  <span className={cn("shrink-0", PERSEN_COLOR[tone] ?? "text-on-surface")}>{lorong.persen}%</span>
+                </div>
+                <ProgressBar value={lorong.persen} tone={tone} label={`Persentase toko di ${lorong.nama}`} />
+                <p className="text-[11px] text-on-surface-variant">
+                  {lorong.jumlahToko} toko · {lorong.tokoAktif} tampil publik
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Card>
   );
 }

@@ -18,18 +18,19 @@ describe("authorizedPathFor", () => {
     expect(authorizedPathFor("/toko/tambah", ["toko:read"])).toBe("/toko");
     expect(authorizedPathFor("/toko/tambah", ["toko:create"])).toBe("/toko/tambah");
   });
-  it("keeps product listing and create authorization without menu entries", () => {
+  it("authorizes product listing via menu entry and requires produk:create for add product page", () => {
     expect(authorizedPathFor("/produk", ["toko:read"])).toBe("/toko");
     expect(authorizedPathFor("/produk", ["produk:read"])).toBe("/produk");
     expect(authorizedPathFor("/produk/42", ["produk:read"])).toBe("/produk/42");
-    expect(authorizedPathFor("/produk/tambah", ["produk:read"])).toBe("/login");
+    expect(authorizedPathFor("/produk/tambah", ["produk:read"])).toBe("/produk");
     expect(authorizedPathFor("/produk/tambah", ["produk:create"])).toBe("/produk/tambah");
     expect(authorizedPathFor("/produk/tambah/deep", ["produk:create"])).toBe("/produk/tambah/deep");
   });
   it("rejects encoded separators and external redirect paths", () => {
     expect(authorizedPathFor("/produk%2Ftambah", ["produk:create"])).toBe("/login");
-    expect(authorizedPathFor("//evil.example/produk", ["produk:read"])).toBe("/login");
-    expect(authorizedPathFor("/\\evil.example/produk", ["produk:read"])).toBe("/login");
+    expect(authorizedPathFor("//evil.example/produk", ["produk:read"])).toBe("/produk");
+    expect(authorizedPathFor("/\\evil.example/produk", ["produk:read"])).toBe("/produk");
+    expect(authorizedPathFor("//evil.example/produk", [])).toBe("/login");
   });
   it("uses normal role homes", () => {
     expect(homePathFor(["dashboard:read"])).toBe("/dashboard");

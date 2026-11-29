@@ -46,11 +46,11 @@ function RowActions({ toko, onDelete }: { toko: Toko; onDelete: (toko: Toko) => 
     <div className="flex items-center gap-2">
       <Link
         href={`/toko/${toko.slug}`}
-        aria-label={`Edit ${toko.nama}`}
-        title="Edit toko"
+        aria-label={`Kelola ${toko.nama}`}
+        title="Kelola toko"
         className="inline-flex size-9 items-center justify-center rounded-lg bg-surface-low text-on-surface transition hover:bg-surface-high"
       >
-        <Pencil className="size-4" />
+        <Pencil className="size-4" aria-hidden />
       </Link>
       <AuthGate permission="toko:delete">
         <button
@@ -60,7 +60,7 @@ function RowActions({ toko, onDelete }: { toko: Toko; onDelete: (toko: Toko) => 
           title="Hapus toko"
           className="inline-flex size-9 items-center justify-center rounded-lg bg-error-container/60 text-error transition hover:bg-error-container"
         >
-          <Trash2 className="size-4" />
+          <Trash2 className="size-4" aria-hidden />
         </button>
       </AuthGate>
     </div>

@@ -16,7 +16,7 @@ import { invalidateCache } from "@/lib/actions/cache";
 import { produkApi } from "@/lib/api/client";
 import { CACHE_TAGS } from "@/lib/api/config";
 import { cn } from "@/lib/utils";
-import type { KategoriProduk, Produk } from "@/types";
+import type { KategoriProduk, Produk, StatusProduk } from "@/types";
 import { ProdukGrid } from "./ProdukGrid";
 import { ProdukTable } from "./ProdukTable";
 import { EditProdukModal } from "./EditProdukModal";
@@ -50,7 +50,7 @@ export function ProdukManager({ initialProduk, kategori, totalKoleksi, modePengr
       const updated = await produkApi.setPublic(produk.id, !produk.aktifPublik);
       setProdukList((current) => current.map((item) => item.id === updated.id ? updated : item));
       showToast(updated.aktifPublik ? "Produk tampil di katalog publik." : "Produk disembunyikan dari katalog publik.");
-      await invalidateCache([CACHE_TAGS.produk]);
+      await invalidateCache([CACHE_TAGS.produk, CACHE_TAGS.toko, CACHE_TAGS.beranda, CACHE_TAGS.dashboard]).catch(() => undefined);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Gagal mengubah visibilitas produk", "error");
     } finally {
@@ -90,24 +90,15 @@ export function ProdukManager({ initialProduk, kategori, totalKoleksi, modePengr
 
   const { page, setPage, totalPages, pageItems, rangeStart, rangeEnd } = usePagination(filtered, PAGE_SIZE);
 
-    const handleEditSave = async (
+  const handleEditSave = async (
     id: number,
-    data: { nama: string; harga: number; status: any; kategori: string; bahan: string; teknik: string },
+    data: { nama: string; harga: number; status: StatusProduk; kategori: string; bahan: string; teknik: string },
   ) => {
     const response = await produkApi.update(id, data);
     const updated = response.data;
     setProdukList((current) => current.map((p) => (p.id === updated.id ? updated : p)));
     showToast("Karya berhasil diperbarui.");
-    await invalidateCache([CACHE_TAGS.produk]);
-  };
-  const handleShare = async (produk: Produk) => {
-    const text = `${produk.nama} (${produk.sku}) — Katalog Kampung Keramik Dinoyo`;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast("Info produk disalin untuk dibagikan.", "info");
-    } catch {
-      showToast(text, "info");
-    }
+    await invalidateCache([CACHE_TAGS.produk, CACHE_TAGS.toko, CACHE_TAGS.beranda, CACHE_TAGS.dashboard]).catch(() => undefined);
   };
 
   const handleDelete = async () => {
@@ -118,7 +109,7 @@ export function ProdukManager({ initialProduk, kategori, totalKoleksi, modePengr
       setProdukList((current) => current.filter((produk) => produk.id !== deleteTarget.id));
       showToast(message);
       setDeleteTarget(null);
-      await invalidateCache([CACHE_TAGS.produk]);
+      await invalidateCache([CACHE_TAGS.produk, CACHE_TAGS.toko, CACHE_TAGS.beranda, CACHE_TAGS.dashboard]).catch(() => undefined);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Gagal menghapus produk", "error");
     } finally {

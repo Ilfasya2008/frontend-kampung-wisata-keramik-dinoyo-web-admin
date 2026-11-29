@@ -61,7 +61,7 @@ function EditProdukForm({ produk, open, kategoriList, onClose, onSave }: EditPro
         {error && <div className="rounded-xl bg-error-container p-3.5 text-xs font-semibold text-error">{error}</div>}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <TextField label="Nama Karya" value={nama} onChange={(e) => setNama(e.target.value)} required />
-          <TextField label="Harga (Rp)" type="number" value={harga} onChange={(e) => setHarga(Number(e.target.value))} min={500} step={500} required />
+          <TextField label="Harga (Rp)" type="number" value={harga} onChange={(e) => setHarga(Number(e.target.value))} min={1000} step={500} required />
           <SelectField
             label="Status Ketersediaan"
             value={status}

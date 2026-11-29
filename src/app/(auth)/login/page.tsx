@@ -10,7 +10,7 @@ import { LoginBrandPanel } from "./components/LoginBrandPanel";
 import { LoginForm } from "./components/LoginForm";
 
 export const metadata: Metadata = {
-  title: "Masuk Admin",
+  title: "Masuk Panel",
 };
 
 /**
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
  */
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <div className="grid min-h-dvh w-full bg-surface lg:grid-cols-2">
+    <div className="grid min-h-dvh w-full max-w-full grid-cols-[minmax(0,1fr)] overflow-x-hidden bg-surface lg:grid-cols-2">
       <LoginBrandPanel />
-      <section className="flex items-center justify-center px-4 py-10 sm:px-10 lg:px-16 lg:py-16 xl:px-24">
+      <section className="flex min-w-0 items-center justify-center px-4 py-10 sm:px-10 lg:px-16 lg:py-16 xl:px-24">
         <Suspense fallback={<LoginFormSkeleton />}>
           <FormMasuk searchParams={searchParams} />
         </Suspense>

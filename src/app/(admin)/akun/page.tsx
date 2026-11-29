@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Eyebrow, PageHeader } from "@/components/ui/PageHeader";
 import { UnduhCsvButton } from "@/components/ui/UnduhCsvButton";
-import { RIWAYAT_AKUN } from "@/data/aktivitas";
 import { getAkunList } from "@/lib/api/server";
 import { requirePermission } from "@/lib/dal";
 import { AccountActivityLog } from "./components/AccountActivityLog";
@@ -16,7 +15,7 @@ export const metadata: Metadata = { title: "Kelola Akun Pengrajin" };
 
 export default async function KelolaAkunPage() {
   await requirePermission("akun:read");
-  const { data, ringkasan } = await getAkunList();
+  const { data, ringkasan, riwayat } = await getAkunList();
 
   return (
     <FreshOnNavigate>
@@ -28,7 +27,7 @@ export default async function KelolaAkunPage() {
           </div>
         }
         title="Kelola Akun Pengrajin & Anggota"
-        description="Atur hak akses login pengrajin sentra keramik Dinoyo, verifikasi akun toko baru, reset kata sandi, dan status keaktifan dalam paguyuban."
+        description="Atur hak akses login pengrajin sentra keramik Dinoyo, tinjau berkas KTP pendaftar, dan kelola status keaktifan dalam paguyuban."
         actions={
           <>
             {/* NIK sengaja tidak diekspor: data kependudukan sensitif tidak boleh tersebar lewat berkas. */}
@@ -47,8 +46,8 @@ export default async function KelolaAkunPage() {
       />
       <AkunStats ringkasan={ringkasan} />
       <AkunManager initialAkun={data} total={ringkasan.total} />
-      {/* Riwayat login & perubahan akses (data statis sementara) */}
-      <AccountActivityLog riwayat={RIWAYAT_AKUN} />
+      {/* Riwayat aktivitas & verifikasi akun dari audit_log */}
+      <AccountActivityLog riwayat={riwayat} />
       <SupportCard />
     </FreshOnNavigate>
   );

@@ -14,18 +14,24 @@ export type RegisterResult =
   | { ok: false; message: string; fieldErrors: Partial<Record<keyof RegisterPayload, string>> };
 
 /**
- * Header JSON + IP pengguna asli. Tanpa X-Forwarded-For, Express melihat semua request
- * datang dari server Next.js sehingga batas percobaan login/daftar berlaku untuk semua orang sekaligus.
+ * IP & User-Agent asli pengguna. Tanpa X-Forwarded-For, Express melihat semua request
+ * datang dari server Next.js sehingga pembatas laju (login, daftar, unggah KTP) berlaku kolektif.
  */
-async function jsonHeaders() {
+async function forwardedClientHeaders(): Promise<Record<string, string>> {
   const incoming = await headers();
   const forwardedFor = incoming.get("x-forwarded-for");
   // User-Agent browser asli → label perangkat di menu Profil & Keamanan (bukan "node" milik server Next.js).
   const userAgent = incoming.get("user-agent");
   return {
-    "Content-Type": "application/json",
     ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
     ...(userAgent ? { "User-Agent": userAgent.slice(0, 255) } : {}),
+  };
+}
+
+async function jsonHeaders() {
+  return {
+    "Content-Type": "application/json",
+    ...(await forwardedClientHeaders()),
   };
 }
 
@@ -89,9 +95,15 @@ export async function login({ identifier, password, remember, next }: LoginInput
 
 export async function uploadRegistrationKtp(file: File): Promise<{ ok: true; token: string } | { ok: false; message: string }> {
   if (!(file instanceof File) || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return { ok: false, message: "Foto KTP harus JPG, PNG, atau WebP." };
+  if (file.size === 0) return { ok: false, message: "Foto KTP tidak boleh kosong." };
   if (file.size > 2 * 1024 * 1024) return { ok: false, message: "Foto KTP maksimal 2 MB." };
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/register/ktp`, { method: "POST", headers: { "Content-Type": file.type }, body: file, cache: "no-store" });
+    const response = await fetch(`${API_BASE_URL}/auth/register/ktp`, {
+      method: "POST",
+      headers: { "Content-Type": file.type, ...(await forwardedClientHeaders()) },
+      body: file,
+      cache: "no-store",
+    });
     const body = await response.json().catch(() => ({}));
     return response.ok ? { ok: true, token: body.data.token } : { ok: false, message: body.message ?? "Unggah foto KTP gagal." };
   } catch { return { ok: false, message: "Server API tidak dapat dihubungi." }; }

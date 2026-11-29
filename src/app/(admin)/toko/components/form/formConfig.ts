@@ -2,7 +2,22 @@ import type { Toko, TokoFormValues } from "@/types";
 import { validateNamaPengrajin } from "@/lib/validation/text";
 import { parseKoordinat } from "../peta/titikToko";
 
-export const KATEGORI_SPESIALISASI = ["Semi-Porselen", "Gerabah Alami", "Guci & Hiasan", "Tableware Kafe", "Edukasi Workshop"] as const;
+export const KATEGORI_SPESIALISASI = [
+  "Semi-Porselen",
+  "Gerabah",
+  "Galeri Suvenir",
+  "Workshop Edukasi",
+  "Keramik Hias",
+  "Porselen Halus",
+] as const;
+
+const LEGACY_KATEGORI: Record<string, (typeof KATEGORI_SPESIALISASI)[number]> = {
+  "Gerabah Alami": "Gerabah",
+  "Guci & Hiasan": "Keramik Hias",
+  "Tableware Kafe": "Porselen Halus",
+  "Edukasi Workshop": "Workshop Edukasi",
+  "Custom & Art": "Keramik Hias",
+};
 
 export const WILAYAH_LORONG = [
   "Jl. MT Haryono Gg. IX (Sentra Pembakaran Putar)",
@@ -47,7 +62,7 @@ export function toFormValues(toko: Toko): TokoFormValues {
     nama: toko.nama,
     pemilik: toko.pemilik,
     tahunBerdiri: toko.tahunBerdiri,
-    kategori: toko.kategori,
+    kategori: Array.from(new Set(toko.kategori.map((item) => LEGACY_KATEGORI[item] ?? item))),
     deskripsi: toko.deskripsi,
     wilayah: toko.wilayah,
     alamat: toko.alamat,
