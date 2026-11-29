@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AccountActivityLog } from "@/app/(admin)/akun/components/AccountActivityLog";
 import { KpiGrid } from "@/app/(admin)/dashboard/components/KpiGrid";
@@ -214,7 +213,7 @@ describe("Tahap 2 P1-4 & P1-5: Sidebar /produk + Pengrajin copy & ProdukStats li
   });
 });
 
-describe("Tahap 2 P1-6: QuickActions & In-App Pratinjau Halaman Publik", () => {
+describe("Tahap 2 P1-6: QuickActions & TokoForm Action Bar", () => {
   const formValues: TokoFormValues = {
     nama: "Galeri Keramik Dinoyo",
     pemilik: "Ibu Sari",
@@ -232,14 +231,13 @@ describe("Tahap 2 P1-6: QuickActions & In-App Pratinjau Halaman Publik", () => {
     status: "terverifikasi",
   };
 
-  it("renders QuickActions 4 accurate CRUD links and opens in-app Modal on Pratinjau Halaman Publik without window.open", async () => {
+  it("renders QuickActions 4 accurate CRUD links and TokoForm Simpan Toko actions without Pratinjau Halaman Publik", () => {
     render(<QuickActions />);
     expect(screen.getByRole("link", { name: /kelola toko pengrajin/i }).getAttribute("href")).toBe("/toko");
     expect(screen.getByRole("link", { name: /kelola katalog produk/i }).getAttribute("href")).toBe("/produk");
     expect(screen.getByRole("link", { name: /kelola akun pengrajin/i }).getAttribute("href")).toBe("/akun");
     expect(screen.getByRole("link", { name: /laporan & ekspor data/i }).getAttribute("href")).toBe("/laporan");
 
-    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     render(
       <UserAuthProvider user={adminUser}>
         <ToastProvider>
@@ -248,11 +246,8 @@ describe("Tahap 2 P1-6: QuickActions & In-App Pratinjau Halaman Publik", () => {
       </UserAuthProvider>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /pratinjau halaman publik/i }));
-    expect(openSpy).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByText("Tampilan Kartu Toko di Halaman Wisatawan")).toBeTruthy();
-    expect(screen.getByText("Galeri Keramik Dinoyo")).toBeTruthy();
-    openSpy.mockRestore();
+    expect(screen.queryByRole("button", { name: /pratinjau halaman publik/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /publikasikan toko/i })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Simpan Toko" })).toHaveLength(2);
   });
 });

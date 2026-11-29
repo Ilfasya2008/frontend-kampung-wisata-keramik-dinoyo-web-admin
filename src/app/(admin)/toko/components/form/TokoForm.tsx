@@ -1,13 +1,10 @@
 "use client";
 
-import { Clock, MapPin, MessageCircle, Save, Store } from "lucide-react";
-import Image from "next/image";
+import { Save, Store } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/context/ToastContext";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { invalidateCache } from "@/lib/actions/cache";
@@ -18,7 +15,7 @@ import { ContactSection } from "./ContactSection";
 import { FormActionBar } from "./FormActionBar";
 import { IdentitySection } from "./IdentitySection";
 import { LocationSection } from "./LocationSection";
-import { DEFAULT_MEDIA, type MediaFiles, MediaSection, usePreview } from "./MediaSection";
+import { type MediaFiles, MediaSection } from "./MediaSection";
 import { NarrativeSection } from "./NarrativeSection";
 import { OperationalSection } from "./OperationalSection";
 import { StatusSection } from "./StatusSection";
@@ -52,9 +49,6 @@ export function TokoForm({ mode, initialValues, slug, coverPhoto, initialGallery
   const [mediaErrors, setMediaErrors] = useState<{ foto?: string }>({});
   // Mode tambah: foto galeri antre lokal, diunggah berurutan setelah toko dibuat.
   const [queuedGallery, setQueuedGallery] = useState<File[]>([]);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const localCoverPreview = usePreview(mediaFiles.foto);
-  const previewCoverUrl = localCoverPreview ?? (coverPhoto || DEFAULT_MEDIA);
 
   const isEdit = mode === "edit";
   useDocumentTitle(values.nama ? `${isEdit ? "Edit" : "Tambah"}: ${values.nama} • Dinoyo Craft Admin` : "Tambah Toko Baru • Dinoyo Craft Admin");
@@ -209,87 +203,7 @@ export function TokoForm({ mode, initialValues, slug, coverPhoto, initialGallery
         lastSaved={lastSaved}
         submitting={submitting}
         onSaveDraft={() => void save("draft")}
-        onPreview={() => setPreviewOpen(true)}
       />
-
-      <Modal open={previewOpen} onClose={() => setPreviewOpen(false)} labelledBy="preview-toko-title" className="max-w-xl" accentBar>
-        <div className="flex flex-col gap-5 p-6">
-          <div className="pr-8">
-            <p className="text-overline text-secondary">Pratinjau Direktori Publik</p>
-            <h2 id="preview-toko-title" className="mt-1 font-serif text-xl font-bold text-on-surface">
-              Tampilan Kartu Toko di Halaman Wisatawan
-            </h2>
-          </div>
-
-          <article className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-lowest shadow-card">
-            <div className="relative aspect-[16/9] w-full bg-surface-high">
-              <Image
-                src={previewCoverUrl}
-                alt={values.nama.trim() || "Sampul toko"}
-                fill
-                sizes="(min-width: 640px) 520px, 100vw"
-                className="object-cover"
-                unoptimized={previewCoverUrl.startsWith("blob:")}
-              />
-              <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                <Badge tone={values.status === "terverifikasi" ? "secondary" : values.status === "menunggu" ? "tertiary" : "neutral"}>
-                  {values.status === "terverifikasi" ? "Terverifikasi" : values.status === "menunggu" ? "Menunggu Verifikasi" : "Nonaktif"}
-                </Badge>
-                <Badge tone={values.status === "terverifikasi" && values.aktifPublik ? "primary" : "neutral"}>
-                  {values.status === "terverifikasi" && values.aktifPublik ? "Tampil Publik" : "Belum Tampil Publik"}
-                </Badge>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 p-5">
-              <div>
-                <h3 className="font-serif text-xl font-bold text-on-surface">{values.nama.trim() || "Nama Toko Belum Diisi"}</h3>
-                <p className="mt-0.5 text-xs text-on-surface-variant">
-                  Pengrajin: {values.pemilik.trim() || "Belum diisi"} • Berdiri {values.tahunBerdiri}
-                </p>
-              </div>
-
-              {values.kategori.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {values.kategori.map((kat) => (
-                    <Badge key={kat} tone="neutral">
-                      {kat}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-
-              <p className="text-sm leading-relaxed text-on-surface">
-                {values.deskripsi.trim() || "Narasi atau deskripsi warisan seni studio belum ditulis."}
-              </p>
-
-              <dl className="grid grid-cols-1 gap-2 border-t border-outline-variant/30 pt-3 text-xs text-on-surface-variant">
-                <div className="flex items-start gap-2">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                  <dd>
-                    <span className="font-semibold text-on-surface">{values.wilayah}</span>
-                    {values.alamat.trim() ? ` — ${values.alamat.trim()}` : ""}
-                  </dd>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="size-4 shrink-0 text-secondary" aria-hidden />
-                  <dd>{values.jamBuka.trim() || "Jam operasional belum diatur"}</dd>
-                </div>
-                <div className="flex items-center gap-2">
-                  <MessageCircle className="size-4 shrink-0 text-secondary" aria-hidden />
-                  <dd>{values.whatsapp.trim() ? `+62 ${values.whatsapp.replace(/^62|^0/, "")}` : "Nomor WhatsApp belum diisi"}</dd>
-                </div>
-              </dl>
-            </div>
-          </article>
-
-          <div className="flex justify-end">
-            <Button variant="tonal" onClick={() => setPreviewOpen(false)}>
-              Tutup Pratinjau
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </form>
   );
 }

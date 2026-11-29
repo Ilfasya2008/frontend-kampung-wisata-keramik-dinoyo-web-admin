@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +9,6 @@ interface FormActionBarProps {
   lastSaved?: string;
   submitting: "publish" | "draft" | null;
   onSaveDraft: () => void;
-  onPreview: () => void;
 }
 
 function formatJam(iso?: string) {
@@ -18,7 +17,7 @@ function formatJam(iso?: string) {
 }
 
 /** Bilah aksi melayang di bawah formulir (sticky) — status perubahan + tombol simpan/publikasi. */
-export function FormActionBar({ isDirty, lastSaved, submitting, onSaveDraft, onPreview }: FormActionBarProps) {
+export function FormActionBar({ isDirty, lastSaved, submitting, onSaveDraft }: FormActionBarProps) {
   const jam = formatJam(lastSaved);
 
   return (
@@ -32,17 +31,13 @@ export function FormActionBar({ isDirty, lastSaved, submitting, onSaveDraft, onP
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:flex xl:items-center">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:flex xl:items-center">
         <Button variant="tonal" onClick={onSaveDraft} isLoading={submitting === "draft"} disabled={submitting !== null}>
           Simpan Sebagai Draf
         </Button>
-        <Button variant="ghost" onClick={onPreview} className="text-secondary">
-          <Eye className="size-4" aria-hidden />
-          Pratinjau Halaman Publik
-        </Button>
         <Button type="submit" isLoading={submitting === "publish"} disabled={submitting !== null} className="px-6">
           {submitting !== "publish" && <Upload className="size-4" aria-hidden />}
-          Publikasikan Toko
+          Simpan Toko
         </Button>
       </div>
     </div>
