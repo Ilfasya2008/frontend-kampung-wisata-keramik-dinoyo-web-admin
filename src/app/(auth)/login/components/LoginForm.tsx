@@ -171,13 +171,6 @@ export function LoginForm({ nextPath, justLoggedOut, sessionExpired, justRegiste
           Daftar sebagai pengrajin
         </Link>
       </p>
-      {process.env.NODE_ENV === "development" && (
-        <p className="mt-6 rounded-xl bg-surface-low px-4 py-3 text-center text-xs leading-[18px] text-on-surface-variant">
-          Akun demo admin: <strong className="text-on-surface">admin</strong> / <strong className="text-on-surface">dinoyo123</strong>
-          <br />
-          Pemilik toko: <strong className="text-on-surface">bambang</strong> / <strong className="text-on-surface">sariasih123</strong>
-        </p>
-      )}
     </div>
   );
 }
